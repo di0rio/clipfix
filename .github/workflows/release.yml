@@ -1,30 +1,122 @@
 name: release
+
+# A push to main whose version (Cargo.toml) has no release yet releases it, tagged vX.Y.Z on that
+# commit: merging a PR that bumps the version is the release. Pushing a tag like v0.3.0 still works.
+# The release stays a draft until every platform is uploaded, so releases/latest never points at a
+# half-filled release.
+# The binaries are plain executables, not installers. The macOS ones are not signed (there is no
+# Apple Developer ID), so Gatekeeper blocks them until the quarantine flag is removed (docs/RELEASE.md).
+# The tag is made by the release itself, not pushed by a job: a tag pushed with GITHUB_TOKEN
+# would not start this workflow.
 on:
   push:
+    branches: [main]
     tags: ["v*"]
+
 permissions:
   contents: write
+
+# Two merges in a row must not both see the version as unreleased.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
+  draft:
+    runs-on: ubuntu-latest
+    outputs:
+      id: ${{ steps.create.outputs.id }}
+      tag: ${{ steps.version.outputs.tag }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # Empty `tag` when there is nothing to release: the other jobs are skipped.
+      - id: version
+        run: |
+          v=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
+          tag="v$v"
+          if [ "${{ github.ref_type }}" = tag ]; then
+            [ "${{ github.ref_name }}" = "$tag" ] || { echo "tag ${{ github.ref_name }} is not $tag"; exit 1; }
+          elif gh api "repos/$REPO/git/ref/tags/$tag" > /dev/null 2>&1; then
+            echo "$tag is already tagged"; exit 0
+          fi
+          # Drafts count too: a release still building has no tag yet.
+          if gh api "repos/$REPO/releases" --paginate --jq '.[].tag_name' | grep -qx "$tag"; then
+            echo "$tag already has a release"; exit 0
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - id: create
+        if: steps.version.outputs.tag != ''
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          id=$(gh api "repos/$REPO/releases" -X POST \
+            -f tag_name="$TAG" -f target_commitish="${{ github.sha }}" -f name="clipfix $TAG" \
+            -F draft=true -F generate_release_notes=true --jq .id)
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: draft
+    if: needs.draft.outputs.id != ''
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: windows-latest
+            target: x86_64-pc-windows-msvc
             binary: clipfix.exe
-            asset: clipfix.exe
-          - os: ubuntu-latest
+            asset: clipfix-windows-x86_64.exe
+          # The oldest Ubuntu runner, so the binary runs on older glibc too.
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
             binary: clipfix
             asset: clipfix-linux-x86_64
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            binary: clipfix
+            asset: clipfix-macos-arm64
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            binary: clipfix
+            asset: clipfix-macos-x86_64
     runs-on: ${{ matrix.os }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - run: cargo build --release
-      - name: Upload to the GitHub release
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: ${{ matrix.target }}
+      - run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: Upload to the draft release
         shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cp "target/release/${{ matrix.binary }}" "${{ matrix.asset }}"
-          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes || true
-          gh release upload "$GITHUB_REF_NAME" "${{ matrix.asset }}" --clobber
+          cp "target/${{ matrix.target }}/release/${{ matrix.binary }}" "${{ matrix.asset }}"
+          gh release upload "${{ needs.draft.outputs.tag }}" "${{ matrix.asset }}" --clobber
+
+  publish:
+    needs: [draft, build]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RELEASE: repos/${{ github.repository }}/releases/${{ needs.draft.outputs.id }}
+    steps:
+      # Checksums of what was really uploaded, written once all the builds are in.
+      - name: SHA256SUMS.txt
+        run: |
+          mkdir assets
+          gh release download "${{ needs.draft.outputs.tag }}" --repo "${{ github.repository }}" --dir assets
+          for f in clipfix-windows-x86_64.exe clipfix-linux-x86_64 clipfix-macos-arm64 clipfix-macos-x86_64; do
+            test -f "assets/$f" || { echo "$f was not uploaded"; exit 1; }
+          done
+          (cd assets && sha256sum clipfix-* > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          gh release upload "${{ needs.draft.outputs.tag }}" assets/SHA256SUMS.txt --repo "${{ github.repository }}" --clobber
+      # The tag is sent again: a rerun can leave the release as "untagged-…", which breaks the
+      # /releases/download/<tag>/ URLs.
+      - run: gh api "$RELEASE" -X PATCH -F draft=false -f tag_name="${{ needs.draft.outputs.tag }}"

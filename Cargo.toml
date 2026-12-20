@@ -1,0 +1,15 @@
+[package]
+name = "clipfix"
+version = "0.2.0"
+edition = "2021"
+description = "Find corrupted video samples in MP4 clips (e.g. NVIDIA Instant Replay) and cut or pad them out."
+license = "MIT"
+readme = "README.md"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

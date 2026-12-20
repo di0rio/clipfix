@@ -1,12 +1,15 @@
 <div align="center">
 
-# clipfix
+<h1><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/logo/final/clipfix-horizontal-white.svg">
+  <img src="brand/logo/final/clipfix-horizontal-black.svg" alt="clipfix" width="260">
+</picture></h1>
 
 **Find the corrupted part of a video clip and cut it out without re-encoding.**
 
 Rust · one executable · reads the MP4 itself, no ffprobe · H.264, HEVC and AV1 · about 0.2 s to scan 1 GB
 
-[Download](https://github.com/di0rio/clipfix/releases/latest) · [How it works](#how-it-works) · [The problem](#the-problem) · [Usage](#usage) · [The full story](docs/HISTORICO.md) (Portuguese)
+[Download](https://github.com/di0rio/clipfix/releases/latest) · [How it works](#how-it-works) · [The problem](#the-problem) · [Usage](#usage) · [Desktop app](#desktop-app-preview) · [The full story](docs/HISTORICO.md) (Portuguese)
 
 **English** · [Português (Brasil)](README.pt-BR.md)
 
@@ -115,6 +118,29 @@ clipfix watch "D:\Clips" --out "D:\Clips\fixed" --interval 10
 
 In `watch`, files already in the folder at start are ignored and handled files are remembered in memory only. Ctrl+C stops it.
 
+## Desktop app (preview)
+
+The `gui/` folder holds a desktop app built with [Tauri](https://tauri.app) v2 on top of the same core. It is not in the releases yet: build it from source. The interface is in Portuguese for now.
+
+- **Library:** pick a folder, drop clips on the window or add files. Each clip gets a thumbnail and a badge with the seconds it lost.
+- **Detail panel:** plays the clip inside the app, starting at the cut point, with the lost range hatched on the timeline. After a fix, the Original / Cortado switch plays the new file.
+- **Cut one clip or all of them** ("Corrigir tudo"). Ctrl+Z undoes the last cut and deletes only the file clipfix wrote.
+- **Auto-fix** watches the folder and cuts new clips as they are saved.
+- Output goes to `cortado\` next to the clips, in `trim` mode. The original is never changed.
+- Scanning works without ffmpeg; cutting needs it on your `PATH`, and the app shows a banner when it is missing.
+- Keyboard: arrows select, Enter cuts, Ctrl+Z undoes, Space plays or pauses, J and L seek 5 s.
+
+Needs [Rust](https://rustup.rs), [bun](https://bun.sh) and, on Windows, the WebView2 runtime (part of Windows 11).
+
+```
+cd gui
+bun install
+bun run dev     # opens the app
+bun run build   # release build and installer under gui/src-tauri/target/release/bundle
+```
+
+The design brief is in [docs/INTERFACE.md](docs/INTERFACE.md) and the logo with its usage guide is in [brand/logo/](brand/logo/GUIDELINES.md) (both in Portuguese).
+
 ## How corruption is detected
 
 - **H.264** (`avcC`): the NAL lengths must add up exactly to the sample size and `forbidden_zero_bit` must be 0. NAL types must be in a sane set with a matching `nal_ref_idc`, SEI payloads must add up, and the sample needs at least one slice. Slice headers are walked with the SPS/PPS from `avcC`: `slice_type` 0..9, a known `pic_parameter_set_id`, `frame_num` 0 and an intra slice for IDR, plus valid reference-list and marking syntax, `cabac_init_idc`, QP and deblocking ranges.
@@ -132,6 +158,10 @@ In `watch`, files already in the folder at start are ignored and handled files a
 - Only non-fragmented MP4/MOV is supported, and only the first video track is checked. Anything else is reported as an unsupported container, with exit code 2. `trim` and `segments` keep the first video stream and all audio streams.
 - The edit list is reduced to the media time of its first non-empty edit, which matches ffprobe on camera, capture and ffmpeg-made files.
 
+## Research: restoring the lost picture
+
+We are studying whether part of the corrupted stretch can be rebuilt instead of only cut away. Nothing ships yet and there is no promise it will work: in the clips above whole seconds are gone, with no good frames on both sides to interpolate from. If it ever lands, it will be a separate, clearly labelled mode, and `trim` stays the default. The app shows this as "Em pesquisa" in its sidebar.
+
 ## Run from source
 
 Needs [Rust](https://rustup.rs). The integration tests also need ffmpeg with libx264, libx265 and an AV1 encoder; a test whose encoder is missing is skipped with a note.
@@ -139,6 +169,8 @@ Needs [Rust](https://rustup.rs). The integration tests also need ffmpeg with lib
 ```
 cargo install --path .
 ```
+
+The desktop app is a separate crate in `gui/src-tauri` and is not checked by CI yet; see [Desktop app](#desktop-app-preview).
 
 Before committing (CI runs the same):
 
@@ -150,4 +182,4 @@ Set `CLIPFIX_REAL_CLIPS` to a `;`-separated list of files to cross-check your ow
 
 ## Licenses
 
-clipfix's code is MIT (see [LICENSE](LICENSE)). Its only dependency is [clap](https://github.com/clap-rs/clap) (MIT or Apache-2.0). ffmpeg is not bundled; `fix` and `watch` call the one on your `PATH`. Valorant is a trademark of Riot Games and NVIDIA App is NVIDIA's; they appear here only to describe where the clips came from.
+clipfix's code is MIT (see [LICENSE](LICENSE)). The command-line tool's only dependency is [clap](https://github.com/clap-rs/clap) (MIT or Apache-2.0); the desktop app adds Tauri and its plugins (MIT or Apache-2.0). ffmpeg is not bundled; `fix` and `watch` call the one on your `PATH`. Valorant is a trademark of Riot Games and NVIDIA App is NVIDIA's; they appear here only to describe where the clips came from.

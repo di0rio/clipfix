@@ -1,0 +1,28 @@
+{
+  "brand": "clipfix",
+  "tagline": "Corta o começo estragado dos seus clips, sem perder qualidade",
+  "brief": "App desktop open source que encontra e corta o começo corrompido dos clips do Instant Replay da NVIDIA, sem recodificar e sem tocar no original. Para jogadores comuns de PC.",
+  "adjectives": ["direto", "honesto", "preciso", "discreto"],
+  "criteria": "Funciona em 16 px na bandeja e na barra de tarefas, só em preto e branco, e não parece logo de IA nem de overlay de jogo.",
+  "industry": "software",
+  "nav": ["Download", "Como funciona", "GitHub"],
+  "brand_color": "#0a0a0a",
+  "greyscale": true,
+  "designer": "clipfix",
+  "round": 2,
+  "concepts": [
+    {
+      "name": "Play cortado",
+      "symbol": "final/clipfix-symbol.svg",
+      "lockup": "final/clipfix-horizontal.svg",
+      "idea": "A ponta do play é cortada fora e fica pra trás, como o começo estragado do clip.",
+      "rationale": [
+        "Diz o que o app faz sem desenhar uma tesoura",
+        "Duas formas chapadas: sobrevive a 16 px e em uma cor só",
+        "Ângulos de 30°, o mesmo do triângulo de play"
+      ]
+    }
+  ],
+  "recommendation": "Play cortado, com nome desenhado em formas geométricas e versão reforçada para 16 px.",
+  "next_steps": ["Usar o ícone no app Tauri", "Busca de marca registrada antes de publicar"]
+}

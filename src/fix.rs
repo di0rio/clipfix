@@ -56,6 +56,12 @@ fn run_ffmpeg(cmd: &mut Command) -> Result<()> {
 fn ffmpeg() -> Command {
     let mut cmd = Command::new("ffmpeg");
     cmd.args(["-v", "error", "-nostdin", "-y"]);
+    // A GUI host must not flash a console window for every ffmpeg run.
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
     cmd
 }
 

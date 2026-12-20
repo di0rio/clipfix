@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1600" height="984" viewBox="0 0 1600 984"><defs><filter id="grey"><feColorMatrix type="saturate" values="0"/></filter></defs><rect width="1600" height="984" fill="#f7f7f4"/><text x="60" y="78" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="40" font-weight="700" fill="#161616">Logo concepts</text><text x="60" y="116" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="20" fill="#6b6b6b">Concepts for review — pick a direction (or tell me what you like in each).</text><rect x="60" y="150" width="474.667" height="774" rx="18" fill="#fff" stroke="#161616" stroke-width="2"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="90" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet"><title>clipfix A</title>
+<path d="M46 29.3 L86 52.4 L86 195.6 L46 218.7 Z" fill="#000"/>
+<path d="M106 50 L209.92 110 L106 170 Z" fill="#000"/>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 256" x="90" y="514" width="414.667" height="120" preserveAspectRatio="xMidYMid meet"><title>clipfix lockup a</title>
+<path d="M46 29.3 L86 52.4 L86 195.6 L46 218.7 Z" fill="#000"/>
+<path d="M106 50 L209.92 110 L106 170 Z" fill="#000"/>
+<text x="270" y="166" font-family="Segoe UI, Arial, sans-serif" font-weight="600" font-size="128" letter-spacing="-4" fill="#000">clipfix</text>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="90" y="660" width="64" height="64" preserveAspectRatio="xMidYMid meet"><title>clipfix A</title>
+<path d="M46 29.3 L86 52.4 L86 195.6 L46 218.7 Z" fill="#000"/>
+<path d="M106 50 L209.92 110 L106 170 Z" fill="#000"/>
+</svg>
+</g><text x="122" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="180" y="692" width="32" height="32" preserveAspectRatio="xMidYMid meet"><title>clipfix A</title>
+<path d="M46 29.3 L86 52.4 L86 195.6 L46 218.7 Z" fill="#000"/>
+<path d="M106 50 L209.92 110 L106 170 Z" fill="#000"/>
+</svg>
+</g><text x="196" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="238" y="708" width="16" height="16" preserveAspectRatio="xMidYMid meet"><title>clipfix A</title>
+<path d="M46 29.3 L86 52.4 L86 195.6 L46 218.7 Z" fill="#000"/>
+<path d="M106 50 L209.92 110 L106 170 Z" fill="#000"/>
+</svg>
+</g><text x="246" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="90.0" y="780" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">A · Play cortado</text><text x="90.0" y="808" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#161616" letter-spacing="1.5">RECOMMENDED</text><text x="90.0" y="842" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">O começo estragado do play é cortado fora e</text><text x="90.0" y="868" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">fica pra trás.</text><rect x="562.667" y="150" width="474.667" height="774" rx="18" fill="#fff" stroke="#e4e4e0" stroke-width="1"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="592.667" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet"><title>clipfix B</title>
+<rect x="36" y="73" width="30" height="128" rx="10" fill="#000"/>
+<path fill="#000" fill-rule="evenodd" d="M108 55 H196 A24 24 0 0 1 220 79 V159 A24 24 0 0 1 196 183 H108 A24 24 0 0 1 84 159 V79 A24 24 0 0 1 108 55 Z M134 91.29 L134 146.71 L182 119 Z"/>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 256" x="592.667" y="514" width="414.667" height="120" preserveAspectRatio="xMidYMid meet"><title>clipfix lockup b</title>
+<rect x="36" y="73" width="30" height="128" rx="10" fill="#000"/>
+<path fill="#000" fill-rule="evenodd" d="M108 55 H196 A24 24 0 0 1 220 79 V159 A24 24 0 0 1 196 183 H108 A24 24 0 0 1 84 159 V79 A24 24 0 0 1 108 55 Z M134 91.29 L134 146.71 L182 119 Z"/>
+<text x="270" y="166" font-family="Segoe UI, Arial, sans-serif" font-weight="600" font-size="128" letter-spacing="-4" fill="#000">clipfix</text>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="592.667" y="660" width="64" height="64" preserveAspectRatio="xMidYMid meet"><title>clipfix B</title>
+<rect x="36" y="73" width="30" height="128" rx="10" fill="#000"/>
+<path fill="#000" fill-rule="evenodd" d="M108 55 H196 A24 24 0 0 1 220 79 V159 A24 24 0 0 1 196 183 H108 A24 24 0 0 1 84 159 V79 A24 24 0 0 1 108 55 Z M134 91.29 L134 146.71 L182 119 Z"/>
+</svg>
+</g><text x="624.667" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="682.667" y="692" width="32" height="32" preserveAspectRatio="xMidYMid meet"><title>clipfix B</title>
+<rect x="36" y="73" width="30" height="128" rx="10" fill="#000"/>
+<path fill="#000" fill-rule="evenodd" d="M108 55 H196 A24 24 0 0 1 220 79 V159 A24 24 0 0 1 196 183 H108 A24 24 0 0 1 84 159 V79 A24 24 0 0 1 108 55 Z M134 91.29 L134 146.71 L182 119 Z"/>
+</svg>
+</g><text x="698.667" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="740.667" y="708" width="16" height="16" preserveAspectRatio="xMidYMid meet"><title>clipfix B</title>
+<rect x="36" y="73" width="30" height="128" rx="10" fill="#000"/>
+<path fill="#000" fill-rule="evenodd" d="M108 55 H196 A24 24 0 0 1 220 79 V159 A24 24 0 0 1 196 183 H108 A24 24 0 0 1 84 159 V79 A24 24 0 0 1 108 55 Z M134 91.29 L134 146.71 L182 119 Z"/>
+</svg>
+</g><text x="748.667" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="592.6666666666667" y="780" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">B · Quadro aparado</text><text x="592.6666666666667" y="814" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">O pedaço ruim do clip se solta do quadro.</text><rect x="1065.33" y="150" width="474.667" height="774" rx="18" fill="#fff" stroke="#e4e4e0" stroke-width="1"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="1095.33" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet"><title>clipfix C</title>
+<path fill="#000" d="M40 48 H104 V76 H70 V180 H104 V208 H40 Z"/>
+<rect x="124" y="48" width="92" height="160" rx="14" fill="#000"/>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 256" x="1095.33" y="514" width="414.667" height="120" preserveAspectRatio="xMidYMid meet"><title>clipfix lockup c</title>
+<path fill="#000" d="M40 48 H104 V76 H70 V180 H104 V208 H40 Z"/>
+<rect x="124" y="48" width="92" height="160" rx="14" fill="#000"/>
+<text x="270" y="166" font-family="Segoe UI, Arial, sans-serif" font-weight="600" font-size="128" letter-spacing="-4" fill="#000">clipfix</text>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="1095.33" y="660" width="64" height="64" preserveAspectRatio="xMidYMid meet"><title>clipfix C</title>
+<path fill="#000" d="M40 48 H104 V76 H70 V180 H104 V208 H40 Z"/>
+<rect x="124" y="48" width="92" height="160" rx="14" fill="#000"/>
+</svg>
+</g><text x="1127.33" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="1185.33" y="692" width="32" height="32" preserveAspectRatio="xMidYMid meet"><title>clipfix C</title>
+<path fill="#000" d="M40 48 H104 V76 H70 V180 H104 V208 H40 Z"/>
+<rect x="124" y="48" width="92" height="160" rx="14" fill="#000"/>
+</svg>
+</g><text x="1201.33" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="1243.33" y="708" width="16" height="16" preserveAspectRatio="xMidYMid meet"><title>clipfix C</title>
+<path fill="#000" d="M40 48 H104 V76 H70 V180 H104 V208 H40 Z"/>
+<rect x="124" y="48" width="92" height="160" rx="14" fill="#000"/>
+</svg>
+</g><text x="1251.33" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="1095.3333333333335" y="780" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">C · Alça de corte</text><text x="1095.3333333333335" y="814" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">A alça de corte de editor marca onde o clip</text><text x="1095.3333333333335" y="840" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">limpo começa.</text></svg>

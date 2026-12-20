@@ -1,0 +1,40 @@
+{
+  "brand": "clipfix",
+  "tagline": "Corta o começo estragado dos seus clips, sem perder qualidade",
+  "brief": "App desktop open source que encontra e corta o começo corrompido dos clips do Instant Replay da NVIDIA, sem recodificar e sem tocar no original. Para jogadores comuns de PC.",
+  "adjectives": [
+    "direto",
+    "honesto",
+    "preciso",
+    "discreto"
+  ],
+  "criteria": "Funciona em 16 px na bandeja e na barra de tarefas, só em preto e branco, e não parece logo de IA nem de overlay de jogo.",
+  "industry": "software",
+  "nav": [
+    "Download",
+    "Como funciona",
+    "GitHub"
+  ],
+  "brand_color": "#0a0a0a",
+  "greyscale": true,
+  "designer": "clipfix",
+  "round": 3,
+  "concepts": [
+    {
+      "name": "C deslocado",
+      "symbol": "final/clipfix-symbol.svg",
+      "lockup": "final/clipfix-horizontal.svg",
+      "idea": "Um c fatiado e deslizado: o glitch do começo estragado e o corte que conserta.",
+      "rationale": [
+        "Vira monograma do nome sem cair em play, tesoura ou rolo de filme",
+        "Duas formas chapadas com traço constante: sobrevive a 16 px com o corte pequeno",
+        "O deslize conversa com a barra hachurada do app"
+      ]
+    }
+  ],
+  "recommendation": "C deslocado, com nome desenhado em formas geométricas e versão reforçada para 16 a 23 px.",
+  "next_steps": [
+    "Ícone novo no app Tauri",
+    "Busca de marca registrada antes de publicar"
+  ]
+}

@@ -1,6 +1,6 @@
 # clipfix
 
-Ferramenta de linha de comando (Rust) que acha amostras de vídeo corrompidas em clipes MP4 (nascida de um bug do Instant Replay do NVIDIA App) e as remove: corta sem recodificar, junta só os trechos limpos ou preenche com preto. Lê as tabelas de amostras do MP4 sozinha, valida cada amostra de H.264, HEVC e AV1 e só chama o ffmpeg para consertar. Licença MIT.
+Ferramenta de linha de comando (Rust) que acha amostras de vídeo corrompidas em clipes MP4 (nascida de um bug do Instant Replay do NVIDIA App) e as remove: corta sem recodificar, exporta cada trecho limpo num arquivo ou preenche com preto. Lê as tabelas de amostras do MP4 sozinha, valida cada amostra de H.264, HEVC e AV1 e só chama o ffmpeg para consertar. Licença MIT.
 
 - O caso, as medições e o que foi tentado: [docs/HISTORICO.md](docs/HISTORICO.md). Consulte quando precisar do porquê de algo.
 - Como uma versão é publicada e o que o CI confere: [docs/RELEASE.md](docs/RELEASE.md).

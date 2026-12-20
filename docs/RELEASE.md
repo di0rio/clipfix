@@ -12,6 +12,8 @@ clipfix is published as plain executables on the GitHub Releases page of `di0rio
 
 Every platform is required: a failed build keeps the release a draft.
 
+The desktop app in `gui/` is not part of this workflow yet. Until it is, it is built by hand with `bun run build`.
+
 ## Publish a version
 
 1. Bump `version` in `Cargo.toml` (e.g. `0.3.0`) in the PR that ships the change. Patch for a fix, minor for a feature.

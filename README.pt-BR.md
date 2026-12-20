@@ -1,12 +1,15 @@
 <div align="center">
 
-# clipfix
+<h1><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/logo/final/clipfix-horizontal-white.svg">
+  <img src="brand/logo/final/clipfix-horizontal-black.svg" alt="clipfix" width="260">
+</picture></h1>
 
 **Acha a parte corrompida de um clipe de vídeo e corta fora sem re-encodar.**
 
 Rust · um executável só · lê o MP4 sozinho, sem ffprobe · H.264, HEVC e AV1 · cerca de 0,2 s para varrer 1 GB
 
-[Baixar](https://github.com/di0rio/clipfix/releases/latest) · [Como funciona](#como-funciona) · [O problema](#o-problema) · [Uso](#uso) · [A história completa](docs/HISTORICO.md)
+[Baixar](https://github.com/di0rio/clipfix/releases/latest) · [Como funciona](#como-funciona) · [O problema](#o-problema) · [Uso](#uso) · [App para desktop](#app-para-desktop-prévia) · [A história completa](docs/HISTORICO.md)
 
 [English](README.md) · **Português (Brasil)**
 
@@ -115,6 +118,29 @@ clipfix watch "D:\Clips" --out "D:\Clips\corrigidos" --interval 10
 
 No `watch`, os arquivos que já estavam na pasta no início são ignorados, e os tratados ficam só na memória. Ctrl+C encerra.
 
+## App para desktop (prévia)
+
+A pasta `gui/` tem um app para desktop feito com [Tauri](https://tauri.app) v2 em cima do mesmo núcleo. Ele ainda não está nas releases: compile a partir do código-fonte.
+
+- **Biblioteca:** escolha uma pasta, solte clipes na janela ou adicione arquivos. Cada clipe ganha miniatura e um selo com os segundos perdidos.
+- **Painel de detalhe:** toca o clipe dentro do app, a partir do ponto de corte, com o trecho perdido hachurado na barra de tempo. Depois do conserto, a chave Original / Cortado toca o arquivo novo.
+- **Corte um clipe ou todos** ("Corrigir tudo"). Ctrl+Z desfaz o último corte e apaga só o arquivo que o clipfix gravou.
+- **Auto-fix** vigia a pasta e corta os clipes novos assim que são salvos.
+- A saída vai para `cortado\` ao lado dos clipes, no modo `trim`. O original nunca é alterado.
+- Escanear funciona sem ffmpeg; cortar precisa dele no `PATH`, e o app mostra um aviso quando ele falta.
+- Teclado: setas selecionam, Enter corta, Ctrl+Z desfaz, Espaço toca ou pausa, J e L pulam 5 s.
+
+Precisa do [Rust](https://rustup.rs), do [bun](https://bun.sh) e, no Windows, do runtime WebView2 (já vem no Windows 11).
+
+```
+cd gui
+bun install
+bun run dev     # abre o app
+bun run build   # build de release e instalador em gui/src-tauri/target/release/bundle
+```
+
+O brief de design está em [docs/INTERFACE.md](docs/INTERFACE.md) e a logo, com o guia de uso, em [brand/logo/](brand/logo/GUIDELINES.md).
+
 ## Como a corrupção é detectada
 
 - **H.264** (`avcC`): os tamanhos dos NALs precisam somar exatamente o tamanho da amostra e o `forbidden_zero_bit` precisa ser 0. Os tipos de NAL precisam estar num conjunto plausível, com `nal_ref_idc` coerente, os payloads de SEI precisam fechar, e a amostra precisa ter pelo menos um slice. O cabeçalho do slice é percorrido com o SPS/PPS do `avcC`: `slice_type` de 0 a 9, `pic_parameter_set_id` conhecido, `frame_num` 0 e slice intra no IDR, sintaxe válida da lista de referências e da marcação, e faixas de `cabac_init_idc`, QP e deblocking.
@@ -132,6 +158,10 @@ No `watch`, os arquivos que já estavam na pasta no início são ignorados, e os
 - Só MP4/MOV não fragmentado é suportado, e só a primeira faixa de vídeo é conferida. O resto aparece como container não suportado, com código de saída 2. O `trim` e o `segments` mantêm a primeira faixa de vídeo e todas as de áudio.
 - A edit list é reduzida ao tempo de mídia da primeira edição não vazia, o que bate com o ffprobe em arquivos de câmera, de captura e gerados pelo ffmpeg.
 
+## Em pesquisa: restaurar a imagem perdida
+
+Estamos estudando se dá para reconstruir parte do trecho corrompido em vez de só cortar fora. Nada disso está pronto e não há promessa de que vá funcionar: nos clipes acima somem segundos inteiros, sem frames bons dos dois lados para interpolar. Se um dia sair, vai ser um modo separado e bem identificado, e o `trim` continua como padrão. O app mostra isso no bloco "Em pesquisa" do menu lateral.
+
 ## Rodar do código-fonte
 
 Precisa do [Rust](https://rustup.rs). Os testes de integração também precisam do ffmpeg com libx264, libx265 e um encoder AV1; teste sem o encoder é pulado com um aviso.
@@ -139,6 +169,8 @@ Precisa do [Rust](https://rustup.rs). Os testes de integração também precisam
 ```
 cargo install --path .
 ```
+
+O app para desktop é uma crate separada em `gui/src-tauri` e ainda não passa pelo CI; veja [App para desktop](#app-para-desktop-prévia).
 
 Antes de commitar (o CI roda o mesmo):
 
@@ -150,4 +182,4 @@ Defina `CLIPFIX_REAL_CLIPS` com uma lista de arquivos separada por `;` para comp
 
 ## Licenças
 
-O código do clipfix é MIT (veja [LICENSE](LICENSE)). A única dependência é o [clap](https://github.com/clap-rs/clap) (MIT ou Apache-2.0). O ffmpeg não vem junto: o `fix` e o `watch` chamam o que estiver no seu `PATH`. Valorant é marca da Riot Games e NVIDIA App é da NVIDIA; aparecem aqui só para dizer de onde vieram os clipes.
+O código do clipfix é MIT (veja [LICENSE](LICENSE)). A única dependência da ferramenta de linha de comando é o [clap](https://github.com/clap-rs/clap) (MIT ou Apache-2.0); o app para desktop soma o Tauri e seus plugins (MIT ou Apache-2.0). O ffmpeg não vem junto: o `fix` e o `watch` chamam o que estiver no seu `PATH`. Valorant é marca da Riot Games e NVIDIA App é da NVIDIA; aparecem aqui só para dizer de onde vieram os clipes.

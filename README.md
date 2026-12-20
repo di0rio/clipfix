@@ -4,7 +4,8 @@ Find corrupted video samples in MP4 clips and cut or pad them out. Written for N
 Instant Replay clips whose first seconds show gray, green or smeared video, but it checks the
 bitstream itself, so it works for any H.264, HEVC or AV1 clip stored in MP4/MOV.
 
-Standard library only. It needs `ffmpeg` and `ffprobe` on your `PATH`.
+A single self-contained executable written in Rust. `scan` reads the MP4 sample tables itself,
+so it needs nothing else; only `fix` and `watch` call `ffmpeg`, which must be on your `PATH`.
 
 ## The problem
 
@@ -22,9 +23,15 @@ black out the damaged part). That is what `clipfix` does.
 
 ## Install
 
+Download `clipfix.exe` (Windows) or `clipfix-linux-x86_64` (Linux) from the
+[Releases](../../releases) page and put it somewhere on your `PATH`, or build it from source
+(needs [Rust](https://rustup.rs)):
+
 ```
-pip install .          # or: pipx install .
+cargo install --path .
 ```
+
+`fix` and `watch` also need [`ffmpeg`](https://ffmpeg.org/download.html) on your `PATH`.
 
 ## Usage
 
@@ -58,7 +65,7 @@ Never modifies inputs, never overwrites an output unless `--force`, skips clean 
 |------------|---------------------------------------------------------------------------------------------|
 | `trim`     | default. Lossless `-c copy` cut starting at the first clean keyframe after the last corrupted packet. Output keeps the input's name. The output is re-scanned and must be clean and start on a keyframe. |
 | `segments` | Lossless export of every clean segment of at least `--min-seconds` (default 1.0), as `name.part1.mp4`, `name.part2.mp4`, ... |
-| `pad`      | Keeps the full duration and the untouched audio. The video is re-encoded (`--encoder libx264`, `--crf 18` by default; e.g. `--encoder h264_nvenc`) with the corrupted spans drawn black, up to the next keyframe. The video becomes constant frame rate. |
+| `pad`      | Keeps the full duration and the untouched audio. The video is re-encoded (`--encoder libx264`, `--crf 18` by default; e.g. `--encoder h264_nvenc`) with the corrupted spans drawn black, up to the next keyframe. The video becomes constant frame rate. For NVENC encoders (`*_nvenc`) the quality is passed as `-rc vbr -cq <crf> -b:v 0`. |
 
 ```
 clipfix fix clips/ --out fixed/
@@ -79,8 +86,12 @@ clipfix watch "D:\Clips" --out "D:\Clips\fixed" --interval 10
 
 ## How corruption is detected
 
-For each video sample, `clipfix` reads its bytes from the file (position and size from
-`ffprobe`) and checks that it is structurally plausible. It never decodes.
+`clipfix` parses the MP4/MOV sample tables of the first video track itself (`stts`, `ctts`,
+`stss`, `stsc`, `stsz`, `stco`/`co64` and the edit list), which gives the position, size, timestamps
+and keyframe flag of every sample. It then reads each sample's bytes and checks that it is
+structurally plausible. It never decodes. Keyframes are the container's sync samples (`stss`);
+the sample table matches `ffprobe`'s packet list (position, size, pts, and keyframe flags on undamaged clips) on every clip tested.
+On a 1.1 GB, 60 s clip a scan takes about 0.2 s.
 
 - **H.264** (`avcC`): the NAL lengths must chain exactly to the sample size; `forbidden_zero_bit`
   is 0; NAL types are in a sane set with matching `nal_ref_idc`; SEI payloads chain; at least one
@@ -95,7 +106,7 @@ For each video sample, `clipfix` reads its bytes from the file (position and siz
 - Other codecs are reported as unsupported and skipped.
 
 Random bytes can still pass these checks occasionally. On 10,000 random payloads with a valid
-length prefix, the unit tests measure about 99.8 % flagged for H.264 and 99.9 % for HEVC. To
+length prefix, the unit tests measure about 99.9 % flagged for both H.264 and HEVC. To
 compensate, one or two "clean" samples sandwiched between corrupted ones are treated as corrupted.
 
 ## Limits
@@ -104,18 +115,24 @@ compensate, one or two "clean" samples sandwiched between corrupted ones are tre
 - Detection is structural. A damaged sample that still parses as valid would be missed.
 - `trim` assumes the clip starts at a closed GOP. With open-GOP streams, leading pictures that
   follow the cut keyframe may reference removed frames (players normally skip them).
-- Only containers where `ffprobe` reports packet positions (MP4/MOV) are supported, and only
-  the first video stream is checked. `trim` and `segments` keep the first video and all audio streams.
+- Only non-fragmented MP4/MOV files are supported (anything else is reported as an unsupported
+  container, exit code 2), and only the first video track is checked. `trim` and `segments` keep
+  the first video and all audio streams.
+- The edit list is reduced to the media time of its first non-empty edit, which is what makes
+  timestamps start where `ffprobe`'s do for normal camera, capture and ffmpeg-made files.
 - AV1 samples must carry OBU size fields (as ffmpeg and encoders write them in MP4).
 
 ## Tests
 
 ```
-python -m unittest discover -s tests -v
+cargo test
 ```
 
-The tests generate small clips with ffmpeg (H.264, HEVC and AV1, whichever encoders exist),
-corrupt them and check scan, trim, segments, pad and watch.
+Unit tests cover the exp-Golomb reader, the MP4 box parser and the false-positive rate of the
+validators. The integration tests generate small clips with ffmpeg (H.264, HEVC and AV1, whichever
+encoders exist), corrupt them, check scan, trim, segments, pad and watch, and compare the native
+sample table with `ffprobe`. They are skipped with a note when ffmpeg or an encoder is missing.
+Set `CLIPFIX_REAL_CLIPS` to a `;`-separated list of files to cross-check real clips against `ffprobe`.
 
 ## License
 

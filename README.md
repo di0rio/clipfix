@@ -1,139 +1,153 @@
+<div align="center">
+
 # clipfix
 
-Find corrupted video samples in MP4 clips and cut or pad them out. Written for NVIDIA App
-Instant Replay clips whose first seconds show gray, green or smeared video, but it checks the
-bitstream itself, so it works for any H.264, HEVC or AV1 clip stored in MP4/MOV.
+**Find the corrupted part of a video clip and cut it out without re-encoding.**
 
-A single self-contained executable written in Rust. `scan` reads the MP4 sample tables itself,
-so it needs nothing else; only `fix` and `watch` call `ffmpeg`, which must be on your `PATH`.
+Rust · one executable · reads the MP4 itself, no ffprobe · H.264, HEVC and AV1 · about 0.2 s to scan 1 GB
+
+[Download](https://github.com/di0rio/clipfix/releases/latest) · [How it works](#how-it-works) · [The problem](#the-problem) · [Usage](#usage) · [The full story](docs/HISTORICO.md) (Portuguese)
+
+**English** · [Português (Brasil)](README.pt-BR.md)
+
+<br>
+
+<img src=".github/assets/before-after.webp" alt="Left: a frame from the first 26 seconds of an NVIDIA Instant Replay clip, smeared and broken. Right: the first frame of the file clipfix wrote, clean, cut at the first good keyframe" width="100%">
+
+</div>
+
+<br>
+
+A command-line tool for MP4/MOV clips whose first seconds show gray, green or smeared video while the rest plays fine. It was written for NVIDIA App Instant Replay clips. It checks the bitstream itself, not the recorder, so it works on any H.264, HEVC or AV1 clip in MP4/MOV.
+
+`clipfix` finds the damaged video samples and writes a new file. By default it cuts losslessly at the first clean keyframe, keeping the original quality. It never touches the input.
+
+Personal, open-source project (MIT, see [LICENSE](LICENSE)). clipfix is not affiliated with NVIDIA or Riot Games. The screenshots come from the author's own Valorant clips.
+
+## How it works
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/how-it-works-light.svg">
+  <img src=".github/assets/how-it-works-dark.svg" alt="1: scan reads the MP4 sample tables and checks every video sample. In a 100 s clip, the first 1545 samples (0 to 26 s) have a correct length prefix and a random payload; the rest is intact. The cut goes at the first clean keyframe after the last corrupted sample. 2: fix writes a new file: trim (lossless cut), segments (every clean stretch as its own file) or pad (full length and audio, black where the video was lost)." width="100%">
+</picture>
+
+`scan` parses the sample tables of the first video track itself (`stts`, `ctts`, `stss`, `stsc`, `stsz`, `stco`/`co64`, edit list). That gives the position, size, timestamps and keyframe flag of every sample. It then reads each sample and checks that its structure is valid. It never decodes. `fix` calls `ffmpeg`: `-c copy` for the lossless modes, a re-encode for `pad`.
 
 ## The problem
 
-Sometimes NVIDIA App Instant Replay saves a clip whose video starts with a contiguous block of
-garbage. Looking at the files, the evidence is:
+Between 2026-11-27 and 2026-12-12, 8 of 14 Valorant clips saved by NVIDIA App Instant Replay (GTX 1660, driver 617.42, NVIDIA App 11.0.9.585, 1080p60 H.264 at about 93 Mbps) opened with 7 to 26 seconds of broken video. The audio was fine. Looking at the files:
 
-- The MP4 structure is intact: `ftyp`, `mdat`, `moov` and the sample tables are fine.
-- Every sample's 4-byte NAL length prefix is correct (it equals the sample size minus 4).
-- The bytes after the prefix are random: no valid NAL header, no valid slice header.
-- After the block, the video is bit-exact intact. The audio is intact throughout.
+- The MP4 structure is intact: `ftyp`, `mdat`, `moov` and the sample tables are fine, and the duration is right.
+- Every video sample's 4-byte NAL length prefix is correct (it equals the sample size minus 4).
+- The bytes after the prefix are random. Clean samples start with `61 e0`–`61 e3` (P slice) or `65 b8` (IDR). The damaged ones start with about 227 different values, many with `forbidden_zero_bit` set.
+- The damage is one contiguous block at the start of the clip. After it, every sample is bit-exact valid and ffmpeg decodes it with zero errors.
 
-The lost image data cannot be recovered. What can be done is to find the damaged samples and
-cut the clip losslessly at the first clean keyframe after them (or keep the full duration and
-black out the damaged part). That is what `clipfix` does.
+| Clip | Corrupted samples | Corrupted span | First clean keyframe |
+|---|---|---|---|
+| 1 | 421 / 6019 | 0–7.0 s | 7.5 s |
+| 2 | 1123 / 6020 | 0–18.7 s | 19.0 s |
+| 3 | 1375 / 6002 | 0–22.9 s | 23.0 s |
+| 4 | 1545 / 6003 | 0–25.8 s | 26.0 s |
+| 5 | 1413 / 6007 | 0–23.5 s | 24.0 s |
+| 6 | 1570 / 6029 | 0–26.2 s | 26.5 s |
+| 7 | 1296 / 6000 | 0–21.6 s | 22.0 s |
+| 8 | 860 / 6007 | 0–14.3 s | 14.5 s |
+
+The recorder wrote correct sizes around garbage, so the bitstream was already broken before it was muxed. The lost frames are not in the file, and no tool can bring them back. Frame interpolation needs good frames on both sides, and inpainting needs a partly intact frame. Here whole seconds are gone. What can be done is to find the damaged samples and cut them out cleanly.
+
+NVIDIA App is closed source, so there is nothing to patch or send a pull request to. Users report similar clips with bitrates above about 50 Mbps or with Desktop Capture on. Neither is confirmed by NVIDIA.
+
+How the diagnosis went, with every measurement, is in [docs/HISTORICO.md](docs/HISTORICO.md) (Portuguese).
+
+## What it does
+
+- **`scan`** lists, per file, the codec, the corrupted time ranges and the clean segments. Exit code 0 means all clean, 1 means corruption found, 2 means error. `--json` gives the same data as JSON.
+- **`fix --mode trim`** (default) makes a lossless `-c copy` cut from the first clean keyframe after the last corrupted sample. The output is scanned again and must be clean and start on a keyframe.
+- **`fix --mode segments`** exports every clean stretch of at least `--min-seconds` (default 1.0) losslessly, as `name.part1.mp4`, `name.part2.mp4`, and so on.
+- **`fix --mode pad`** keeps the full duration and the untouched audio. The video is re-encoded (`--encoder libx264 --crf 18` by default) with the lost part drawn black. For NVENC encoders (`*_nvenc`), the quality is passed as `-rc vbr -cq <crf> -b:v 0`.
+- **`watch`** polls a folder and fixes each new clip once its size stops changing, so a clip still being written is left alone.
+- **Safe by default:** it never modifies an input, never overwrites an output without `--force`, and skips clean files.
+
+## Numbers
+
+Measured on the clips above (Windows 11, release build):
+
+| Measurement | Result |
+|---|---|
+| `scan` of a 1.1 GB, 100 s clip | **0.17 s** (the first Python version took 1.84 s, most of it in ffprobe) |
+| Random payloads flagged as corrupted (10,000 samples with a valid length prefix) | H.264 **99.87 %**, HEVC **99.91 %** |
+| The 8 corrupted clips | Corrupted counts and cut points as in the table above |
+| The 6 clean clips and the 16 already-fixed files | 0 corrupted |
+| `trim` against a cut made by hand with ffmpeg | Same packet count and duration (to 6 decimals) on all 8 |
+| Sample table against `ffprobe` | Positions, sizes and pts identical on every sample |
 
 ## Install
 
-Download `clipfix.exe` (Windows) or `clipfix-linux-x86_64` (Linux) from the
-[Releases](../../releases) page and put it somewhere on your `PATH`, or build it from source
-(needs [Rust](https://rustup.rs)):
+Download the binary for your system from the [latest release](https://github.com/di0rio/clipfix/releases/latest): `clipfix-windows-x86_64.exe`, `clipfix-linux-x86_64`, `clipfix-macos-arm64` or `clipfix-macos-x86_64`. Rename it to `clipfix` (`clipfix.exe` on Windows) and put it somewhere on your `PATH`. `SHA256SUMS.txt` lists the checksums. The macOS binaries are not signed: run `xattr -d com.apple.quarantine clipfix` once.
 
-```
-cargo install --path .
-```
-
-`fix` and `watch` also need [`ffmpeg`](https://ffmpeg.org/download.html) on your `PATH`.
+`scan` needs nothing else. `fix` and `watch` need [ffmpeg](https://ffmpeg.org/download.html) on your `PATH`. On Windows: `winget install Gyan.FFmpeg`.
 
 ## Usage
 
 ```
 clipfix scan  PATH... [--json]
-clipfix fix   PATH... --out DIR [--mode trim|segments|pad] [--force]
-clipfix watch DIR     --out DIR [--interval 10] [fix options]
+clipfix fix   PATH... --out DIR [--mode trim|segments|pad] [--min-seconds 1.0] [--encoder libx264] [--crf 18] [--force]
+clipfix watch DIR     --out DIR [--interval 10]
 ```
 
 Folders are searched recursively for `.mp4`, `.mov` and `.m4v`.
 
-### scan
-
-Prints, per file, the codec, packet count, number of corrupted packets, the corrupted time
-ranges and the clean segments (each starts at a keyframe and ends before the next corrupted
-packet). Exit code: 0 all clean, 1 corruption found, 2 error. `--json` prints the same as JSON.
-
 ```
-$ clipfix scan clips/
-clips/a.mp4: h264, 6019 packets, 421 corrupted
-  corrupted 0.00s .. 7.00s
-  clean segment 7.50s .. end
-clips/b.mp4: h264, 6022 packets, 0 corrupted
+$ clipfix scan "D:\Clips"
+D:\Clips\a.mp4: h264, 6003 packets, 1545 corrupted
+  corrupted 0.00s .. 8.55s
+  corrupted 8.62s .. 25.78s
+  clean segment 26.00s .. end
+D:\Clips\b.mp4: h264, 6022 packets, 0 corrupted
 ```
 
-### fix
-
-Never modifies inputs, never overwrites an output unless `--force`, skips clean files.
-
-| mode       | result                                                                                      |
-|------------|---------------------------------------------------------------------------------------------|
-| `trim`     | default. Lossless `-c copy` cut starting at the first clean keyframe after the last corrupted packet. Output keeps the input's name. The output is re-scanned and must be clean and start on a keyframe. |
-| `segments` | Lossless export of every clean segment of at least `--min-seconds` (default 1.0), as `name.part1.mp4`, `name.part2.mp4`, ... |
-| `pad`      | Keeps the full duration and the untouched audio. The video is re-encoded (`--encoder libx264`, `--crf 18` by default; e.g. `--encoder h264_nvenc`) with the corrupted spans drawn black, up to the next keyframe. The video becomes constant frame rate. For NVENC encoders (`*_nvenc`) the quality is passed as `-rc vbr -cq <crf> -b:v 0`. |
-
 ```
-clipfix fix clips/ --out fixed/
-clipfix fix clip.mp4 --out fixed/ --mode segments --min-seconds 2
-clipfix fix clip.mp4 --out fixed/ --mode pad --encoder h264_nvenc
-```
-
-### watch
-
-Polls a folder. A file that appears after the watcher started is scanned and fixed once its size
-is the same on two consecutive polls (so a clip that is still being written is left alone).
-Files already in the folder at start are ignored. Handled files are remembered in memory only.
-Ctrl+C exits cleanly.
-
-```
+clipfix fix "D:\Clips" --out "D:\Clips\fixed"
+clipfix fix clip.mp4 --out fixed --mode segments --min-seconds 2
+clipfix fix clip.mp4 --out fixed --mode pad --encoder h264_nvenc
 clipfix watch "D:\Clips" --out "D:\Clips\fixed" --interval 10
 ```
 
+In `watch`, files already in the folder at start are ignored and handled files are remembered in memory only. Ctrl+C stops it.
+
 ## How corruption is detected
 
-`clipfix` parses the MP4/MOV sample tables of the first video track itself (`stts`, `ctts`,
-`stss`, `stsc`, `stsz`, `stco`/`co64` and the edit list), which gives the position, size, timestamps
-and keyframe flag of every sample. It then reads each sample's bytes and checks that it is
-structurally plausible. It never decodes. Keyframes are the container's sync samples (`stss`);
-the sample table matches `ffprobe`'s packet list (position, size, pts, and keyframe flags on undamaged clips) on every clip tested.
-On a 1.1 GB, 60 s clip a scan takes about 0.2 s.
-
-- **H.264** (`avcC`): the NAL lengths must chain exactly to the sample size; `forbidden_zero_bit`
-  is 0; NAL types are in a sane set with matching `nal_ref_idc`; SEI payloads chain; at least one
-  slice is present. Slice headers are walked using the SPS/PPS from `avcC`: `slice_type` 0..9,
-  `pic_parameter_set_id` known, `frame_num` 0 and intra type for IDR, reference list and marking
-  syntax, `cabac_init_idc`, QP and deblocking ranges.
-- **HEVC** (`hvcC`): lengths chain; `forbidden_zero_bit` 0, `nuh_layer_id` 0,
-  `temporal_id_plus1` >= 1; sane NAL types; the first slice of a sample has
-  `first_slice_segment_in_pic_flag` set; `slice_pic_parameter_set_id` is in the `hvcC` PPS list.
-- **AV1**: every OBU has a valid type, no forbidden or reserved bit, a size field, and the
-  leb128 sizes chain exactly to the sample size; a frame OBU is present.
+- **H.264** (`avcC`): the NAL lengths must add up exactly to the sample size and `forbidden_zero_bit` must be 0. NAL types must be in a sane set with a matching `nal_ref_idc`, SEI payloads must add up, and the sample needs at least one slice. Slice headers are walked with the SPS/PPS from `avcC`: `slice_type` 0..9, a known `pic_parameter_set_id`, `frame_num` 0 and an intra slice for IDR, plus valid reference-list and marking syntax, `cabac_init_idc`, QP and deblocking ranges.
+- **HEVC** (`hvcC`): lengths add up, `forbidden_zero_bit` is 0, `nuh_layer_id` is 0, `temporal_id_plus1` is at least 1 and NAL types are sane. The first slice has `first_slice_segment_in_pic_flag` set and a `slice_pic_parameter_set_id` from the `hvcC` PPS list.
+- **AV1**: every OBU has a valid type, no forbidden or reserved bit and a size field, the leb128 sizes add up exactly to the sample size, and a frame OBU is present.
+- **Keyframes** come from the container's sync samples (`stss`), which is what an ffmpeg `-ss` cut relies on, not from a parser's guess.
+- **Islands:** random bytes pass the checks about 0.1 % of the time, so one or two "clean" samples between corrupted ones count as corrupted.
 - Other codecs are reported as unsupported and skipped.
-
-Random bytes can still pass these checks occasionally. On 10,000 random payloads with a valid
-length prefix, the unit tests measure about 99.9 % flagged for both H.264 and HEVC. To
-compensate, one or two "clean" samples sandwiched between corrupted ones are treated as corrupted.
 
 ## Limits
 
-- Lost frames cannot be recovered. `trim` and `segments` drop them, `pad` replaces them with black.
-- Detection is structural. A damaged sample that still parses as valid would be missed.
-- `trim` assumes the clip starts at a closed GOP. With open-GOP streams, leading pictures that
-  follow the cut keyframe may reference removed frames (players normally skip them).
-- Only non-fragmented MP4/MOV files are supported (anything else is reported as an unsupported
-  container, exit code 2), and only the first video track is checked. `trim` and `segments` keep
-  the first video and all audio streams.
-- The edit list is reduced to the media time of its first non-empty edit, which is what makes
-  timestamps start where `ffprobe`'s do for normal camera, capture and ffmpeg-made files.
-- AV1 samples must carry OBU size fields (as ffmpeg and encoders write them in MP4).
+- Lost frames cannot be recovered. `trim` and `segments` drop them, and `pad` replaces them with black.
+- Detection is structural: a damaged sample that still parses as valid is missed.
+- `trim` assumes closed GOPs. With open-GOP streams, the leading pictures after the cut keyframe can reference removed frames (players normally skip them).
+- Only non-fragmented MP4/MOV is supported, and only the first video track is checked. Anything else is reported as an unsupported container, with exit code 2. `trim` and `segments` keep the first video stream and all audio streams.
+- The edit list is reduced to the media time of its first non-empty edit, which matches ffprobe on camera, capture and ffmpeg-made files.
 
-## Tests
+## Run from source
+
+Needs [Rust](https://rustup.rs). The integration tests also need ffmpeg with libx264, libx265 and an AV1 encoder; a test whose encoder is missing is skipped with a note.
 
 ```
-cargo test
+cargo install --path .
 ```
 
-Unit tests cover the exp-Golomb reader, the MP4 box parser and the false-positive rate of the
-validators. The integration tests generate small clips with ffmpeg (H.264, HEVC and AV1, whichever
-encoders exist), corrupt them, check scan, trim, segments, pad and watch, and compare the native
-sample table with `ffprobe`. They are skipped with a note when ffmpeg or an encoder is missing.
-Set `CLIPFIX_REAL_CLIPS` to a `;`-separated list of files to cross-check real clips against `ffprobe`.
+Before committing (CI runs the same):
 
-## License
+```
+cargo fmt && cargo clippy --all-targets -- -D warnings && cargo test
+```
 
-MIT
+Set `CLIPFIX_REAL_CLIPS` to a `;`-separated list of files to cross-check your own clips against `ffprobe`. How a version is released is in [docs/RELEASE.md](docs/RELEASE.md).
+
+## Licenses
+
+clipfix's code is MIT (see [LICENSE](LICENSE)). Its only dependency is [clap](https://github.com/clap-rs/clap) (MIT or Apache-2.0). ffmpeg is not bundled; `fix` and `watch` call the one on your `PATH`. Valorant is a trademark of Riot Games and NVIDIA App is NVIDIA's; they appear here only to describe where the clips came from.

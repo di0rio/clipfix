@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="470" viewBox="0 0 1200 470" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="1200" height="470" rx="12" fill="#0d1117"/>
+<text x="60" y="44" font-size="22" font-weight="600" fill="#e6edf3">1 · scan reads the MP4 sample tables and checks every video sample</text>
+<text x="60" y="70" font-size="15" fill="#8b949e">A 100 s Instant Replay clip, H.264, 6003 samples. No decoding, no ffprobe: about 0.2 s for 1.1 GB.</text>
+<rect x="60.0" y="95" width="278.8" height="58" rx="4" fill="#f85149" fill-opacity="0.85"/>
+<rect x="340.8" y="95" width="799.2" height="58" rx="4" fill="#3fb950" fill-opacity="0.85"/>
+<line x1="65.4" y1="153" x2="65.4" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="87.0" y1="153" x2="87.0" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="108.6" y1="153" x2="108.6" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="130.2" y1="153" x2="130.2" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="151.8" y1="153" x2="151.8" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="173.4" y1="153" x2="173.4" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="195.0" y1="153" x2="195.0" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="216.6" y1="153" x2="216.6" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="238.2" y1="153" x2="238.2" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="259.8" y1="153" x2="259.8" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="281.4" y1="153" x2="281.4" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="303.0" y1="153" x2="303.0" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="324.6" y1="153" x2="324.6" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="346.2" y1="153" x2="346.2" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="367.8" y1="153" x2="367.8" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="389.4" y1="153" x2="389.4" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="411.0" y1="153" x2="411.0" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="432.6" y1="153" x2="432.6" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="454.2" y1="153" x2="454.2" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="475.8" y1="153" x2="475.8" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="497.4" y1="153" x2="497.4" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="519.0" y1="153" x2="519.0" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="540.6" y1="153" x2="540.6" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="562.2" y1="153" x2="562.2" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="583.8" y1="153" x2="583.8" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="605.4" y1="153" x2="605.4" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="627.0" y1="153" x2="627.0" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="648.6" y1="153" x2="648.6" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="670.2" y1="153" x2="670.2" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="691.8" y1="153" x2="691.8" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="713.4" y1="153" x2="713.4" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="735.0" y1="153" x2="735.0" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="756.6" y1="153" x2="756.6" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="778.2" y1="153" x2="778.2" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="799.8" y1="153" x2="799.8" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="821.4" y1="153" x2="821.4" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="843.0" y1="153" x2="843.0" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="864.6" y1="153" x2="864.6" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="886.2" y1="153" x2="886.2" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="907.8" y1="153" x2="907.8" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="929.4" y1="153" x2="929.4" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="951.0" y1="153" x2="951.0" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="972.6" y1="153" x2="972.6" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="994.2" y1="153" x2="994.2" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="1015.8" y1="153" x2="1015.8" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="1037.4" y1="153" x2="1037.4" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="1059.0" y1="153" x2="1059.0" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="1080.6" y1="153" x2="1080.6" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="1102.2" y1="153" x2="1102.2" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<line x1="1123.8" y1="153" x2="1123.8" y2="161" stroke="#8b949e" stroke-width="1.5"/>
+<text x="200.4" y="121" font-size="16" font-weight="600" fill="#ffffff" text-anchor="middle">1545 corrupted samples</text>
+<text x="200.4" y="141" font-size="13" fill="#ffffff" text-anchor="middle">length prefix right, payload random</text>
+<text x="740.4" y="121" font-size="16" font-weight="600" fill="#ffffff" text-anchor="middle">bit-exact intact</text>
+<text x="740.4" y="141" font-size="13" fill="#ffffff" text-anchor="middle">valid NAL and slice headers to the end</text>
+<text x="60.0" y="181" font-size="13" fill="#8b949e" text-anchor="start">0 s</text>
+<text x="332.8" y="181" font-size="13" fill="#8b949e" text-anchor="end">26 s</text>
+<text x="1140.0" y="181" font-size="13" fill="#8b949e" text-anchor="end">100 s</text>
+<text x="1140.0" y="85" font-size="12" fill="#8b949e" text-anchor="end">ticks: keyframes (stss), every 0.5 s</text>
+<line x1="339.8" y1="89" x2="339.8" y2="193" stroke="#58a6ff" stroke-width="2.5" stroke-dasharray="6 4"/>
+<text x="348.8" y="197" font-size="14" font-weight="600" fill="#58a6ff">first clean keyframe after the last corrupted sample</text>
+<text x="60" y="262" font-size="22" font-weight="600" fill="#e6edf3">2 · fix writes a new file (the input is never touched)</text>
+<rect x="60" y="282" width="340" height="158" rx="10" fill="#161b22" stroke="#30363d"/>
+<text x="80" y="316" font-size="18" font-weight="600" fill="#e6edf3">trim (default)</text>
+<text x="80" y="340" font-size="14" fill="#8b949e">lossless cut with ffmpeg -c copy</text>
+<rect x="80" y="358" width="300" height="30" rx="4" fill="none" stroke="#30363d" stroke-dasharray="4 4"/>
+<rect x="158.0" y="358" width="222.0" height="30" rx="4" fill="#3fb950" fill-opacity="0.85" stroke="#30363d"/>
+<text x="80" y="416" font-size="14" fill="#e6edf3">Original quality, starts at 26 s.</text>
+<rect x="430" y="282" width="340" height="158" rx="10" fill="#161b22" stroke="#30363d"/>
+<text x="450" y="316" font-size="18" font-weight="600" fill="#e6edf3">segments</text>
+<text x="450" y="340" font-size="14" fill="#8b949e">every clean stretch as its own file</text>
+<rect x="450" y="358" width="300" height="30" rx="4" fill="none" stroke="#30363d" stroke-dasharray="4 4"/>
+<rect x="528.0" y="358" width="222.0" height="30" rx="4" fill="#3fb950" fill-opacity="0.85" stroke="#30363d"/>
+<text x="450" y="416" font-size="14" fill="#e6edf3">name.part1.mp4, name.part2.mp4, ...</text>
+<rect x="800" y="282" width="340" height="158" rx="10" fill="#161b22" stroke="#30363d"/>
+<text x="820" y="316" font-size="18" font-weight="600" fill="#e6edf3">pad</text>
+<text x="820" y="340" font-size="14" fill="#8b949e">full length, full audio, re-encoded</text>
+<rect x="820" y="358" width="300" height="30" rx="4" fill="none" stroke="#30363d" stroke-dasharray="4 4"/>
+<rect x="820.0" y="358" width="78.0" height="30" rx="4" fill="#000000" fill-opacity="0.85" stroke="#30363d"/>
+<rect x="898.0" y="358" width="222.0" height="30" rx="4" fill="#3fb950" fill-opacity="0.85" stroke="#30363d"/>
+<text x="820" y="416" font-size="14" fill="#e6edf3">Black where the video was lost.</text>
+</svg>

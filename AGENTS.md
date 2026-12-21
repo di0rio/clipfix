@@ -14,7 +14,8 @@ Este arquivo entra no prompt de **toda** chamada do agente: mantenha curto. Hist
 - **Nunca modificar o arquivo de entrada**, nem sobrescrever uma saída existente sem `--force`.
 - **Dado perdido não se recupera.** Nada de "IA para inventar frames": o conserto remove ou preenche com preto.
 - **O núcleo (crate raiz) só depende de `clap`.** Sem serde, sem parser de MP4 de terceiros.
-- **A GUI é outra crate** (`gui/src-tauri`, `clipfix-gui`) que usa o núcleo por path. Tauri, serde e afins ficam só lá. O frontend é HTML/CSS/JS puro em `gui/src`, sem framework.
+- **A GUI é outra crate** (`gui`, `clipfix-gui`) que usa o núcleo por path. egui, cpal e afins ficam só lá. É Rust nativo, sem HTML nem web view.
+- **O player da GUI usa o ffmpeg por pipe** (vídeo e áudio crus). Nenhuma biblioteca de codec é linkada.
 - **O corte usa o `stss` do container** (tabela de quadros-chave), não a flag de keyframe do parser do ffmpeg.
 - **Heurística `ISLAND = 2`** (`scan.rs`): até 2 amostras válidas isoladas entre amostras ruins contam como ruins.
 
@@ -32,8 +33,10 @@ Este arquivo entra no prompt de **toda** chamada do agente: mantenha curto. Hist
 - `tests/codecs.rs`: ponta a ponta com clipes sintéticos de cada codec, e a tabela nativa contra o ffprobe; pula o codec cujo encoder falta.
 - `tests/watch.rs`: o laço do watch (arquivo novo é consertado, o antigo é ignorado).
 - `tests/common/mod.rs`: ajudantes dos testes (clipes via ffmpeg, corrupção no lugar, conferência com ffprobe).
-- `gui/src-tauri/src/lib.rs`: comandos Tauri (escanear pasta ou arquivos, cortar, desfazer, auto-fix, miniaturas, ajustes em `%APPDATA%\\dev.clipfix.app\\settings.json`).
-- `gui/src/`: `index.html`, `style.css` e `main.js` da interface (biblioteca, painel com player, atalhos). Brief em `docs/INTERFACE.md`.
+- `gui/src/backend.rs`: tudo fora da janela (escanear, cortar, desfazer, auto-fix, miniaturas, ajustes em `settings.json` na pasta de configuração do sistema, `dev.clipfix.app`).
+- `gui/src/app.rs`: estado do app, mensagens das threads, atalhos e ações (`Act`).
+- `gui/src/player.rs`: player do painel (ffmpeg por pipe, som com cpal).
+- `gui/src/views.rs` e `gui/src/theme.rs`: telas e componentes pintados. Brief em `docs/INTERFACE.md`.
 - `brand/logo/`: logo "C deslocado" (`final/`), guia em `GUIDELINES.md`; versão anterior em `v1/`.
 
 ## Comandos
@@ -43,8 +46,8 @@ cargo run -- scan <clipe|pasta>      # só reporta
 cargo run -- fix <clipe|pasta>       # conserta (nunca altera a entrada)
 cargo run -- watch <pasta>           # conserta clipes novos
 cargo fmt && cargo clippy --all-targets -- -D warnings && cargo test
-cd gui && bun install && bun run dev   # app desktop
-cd gui/src-tauri && cargo clippy -- -D warnings
+cd gui && cargo run                    # app desktop (no Linux, precisa de libasound2-dev)
+cd gui && cargo fmt && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
 ## Convenções

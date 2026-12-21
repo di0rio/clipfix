@@ -120,23 +120,22 @@ No `watch`, os arquivos que já estavam na pasta no início são ignorados, e os
 
 ## App para desktop (prévia)
 
-A pasta `gui/` tem um app para desktop feito com [Tauri](https://tauri.app) v2 em cima do mesmo núcleo. Ele ainda não está nas releases: compile a partir do código-fonte.
+A pasta `gui/` tem um app nativo para desktop, todo em Rust, feito com [egui](https://github.com/emilk/egui) em cima do mesmo núcleo. Não há web view. Ele ainda não está nas releases: compile a partir do código-fonte.
 
 - **Biblioteca:** escolha uma pasta, solte clipes na janela ou adicione arquivos. Cada clipe ganha miniatura e um selo com os segundos perdidos.
 - **Painel de detalhe:** toca o clipe dentro do app, a partir do ponto de corte, com o trecho perdido hachurado na barra de tempo. Depois do conserto, a chave Original / Cortado toca o arquivo novo.
 - **Corte um clipe ou todos** ("Corrigir tudo"). Ctrl+Z desfaz o último corte e apaga só o arquivo que o clipfix gravou.
 - **Auto-fix** vigia a pasta e corta os clipes novos assim que são salvos.
 - A saída vai para `cortado\` ao lado dos clipes, no modo `trim`. O original nunca é alterado.
-- Escanear funciona sem ffmpeg; cortar precisa dele no `PATH`, e o app mostra um aviso quando ele falta.
+- Escanear funciona sem ffmpeg; cortar e tocar precisam dele no `PATH`, e o app mostra um aviso quando ele falta.
 - Teclado: setas selecionam, Enter corta, Ctrl+Z desfaz, Espaço toca ou pausa, J e L pulam 5 s.
 
-Precisa do [Rust](https://rustup.rs), do [bun](https://bun.sh) e, no Windows, do runtime WebView2 (já vem no Windows 11).
+Precisa do [Rust](https://rustup.rs) e, no Linux, dos headers do ALSA (`libasound2-dev` no Debian e no Ubuntu).
 
 ```
 cd gui
-bun install
-bun run dev     # abre o app
-bun run build   # build de release e instalador em gui/src-tauri/target/release/bundle
+cargo run --release     # abre o app
+cargo build --release   # um executável: gui/target/release/clipfix-gui
 ```
 
 O brief de design está em [docs/INTERFACE.md](docs/INTERFACE.md) e a logo, com o guia de uso, em [brand/logo/](brand/logo/GUIDELINES.md).
@@ -170,7 +169,7 @@ Precisa do [Rust](https://rustup.rs). Os testes de integração também precisam
 cargo install --path .
 ```
 
-O app para desktop é uma crate separada em `gui/src-tauri` e ainda não passa pelo CI; veja [App para desktop](#app-para-desktop-prévia).
+O app para desktop é uma crate separada em `gui` e ainda não passa pelo CI; veja [App para desktop](#app-para-desktop-prévia).
 
 Antes de commitar (o CI roda o mesmo):
 
@@ -182,4 +181,4 @@ Defina `CLIPFIX_REAL_CLIPS` com uma lista de arquivos separada por `;` para comp
 
 ## Licenças
 
-O código do clipfix é MIT (veja [LICENSE](LICENSE)). A única dependência da ferramenta de linha de comando é o [clap](https://github.com/clap-rs/clap) (MIT ou Apache-2.0); o app para desktop soma o Tauri e seus plugins (MIT ou Apache-2.0). O ffmpeg não vem junto: o `fix` e o `watch` chamam o que estiver no seu `PATH`. Valorant é marca da Riot Games e NVIDIA App é da NVIDIA; aparecem aqui só para dizer de onde vieram os clipes.
+O código do clipfix é MIT (veja [LICENSE](LICENSE)). A única dependência da ferramenta de linha de comando é o [clap](https://github.com/clap-rs/clap) (MIT ou Apache-2.0); o app para desktop soma egui, cpal, rfd e algumas crates menores (veja `gui/Cargo.toml`). O ffmpeg não vem junto: o `fix` e o `watch` chamam o que estiver no seu `PATH`. Valorant é marca da Riot Games e NVIDIA App é da NVIDIA; aparecem aqui só para dizer de onde vieram os clipes.

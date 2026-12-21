@@ -1,0 +1,26 @@
+[package]
+name = "clipfix-gui"
+version = "0.2.0"
+description = "Desktop app for clipfix"
+edition = "2021"
+license = "MIT"
+
+[dependencies]
+clipfix = { path = ".." }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+cpal = "0.18"
+dirs = "7"
+# X11 only on Linux (XWayland on a Wayland session): winit has no file drop on Wayland yet.
+eframe = { version = "0.38", default-features = false, features = ["accesskit", "default_fonts", "glow", "system_fonts", "x11"] }
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
+pollster = "1"
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
+serde_json = "1"
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

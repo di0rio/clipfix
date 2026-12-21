@@ -4,9 +4,9 @@
 
 ## Platform
 
-web
+desktop
 
-Desktop app built with Tauri: the interface is a web view, and the shell is native Rust on Windows, macOS and Linux. Windows comes first, because NVIDIA Instant Replay only runs there.
+Native desktop app in Rust (egui), with no web view, on Windows, macOS and Linux. Windows comes first, because NVIDIA Instant Replay only runs there.
 
 ## Users
 

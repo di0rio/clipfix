@@ -120,23 +120,22 @@ In `watch`, files already in the folder at start are ignored and handled files a
 
 ## Desktop app (preview)
 
-The `gui/` folder holds a desktop app built with [Tauri](https://tauri.app) v2 on top of the same core. It is not in the releases yet: build it from source. The interface is in Portuguese for now.
+The `gui/` folder holds a native desktop app, all Rust, built with [egui](https://github.com/emilk/egui) on top of the same core. There is no web view. It is not in the releases yet: build it from source. The interface is in Portuguese for now.
 
 - **Library:** pick a folder, drop clips on the window or add files. Each clip gets a thumbnail and a badge with the seconds it lost.
 - **Detail panel:** plays the clip inside the app, starting at the cut point, with the lost range hatched on the timeline. After a fix, the Original / Cortado switch plays the new file.
 - **Cut one clip or all of them** ("Corrigir tudo"). Ctrl+Z undoes the last cut and deletes only the file clipfix wrote.
 - **Auto-fix** watches the folder and cuts new clips as they are saved.
 - Output goes to `cortado\` next to the clips, in `trim` mode. The original is never changed.
-- Scanning works without ffmpeg; cutting needs it on your `PATH`, and the app shows a banner when it is missing.
+- Scanning works without ffmpeg; cutting and playing need it on your `PATH`, and the app shows a banner when it is missing.
 - Keyboard: arrows select, Enter cuts, Ctrl+Z undoes, Space plays or pauses, J and L seek 5 s.
 
-Needs [Rust](https://rustup.rs), [bun](https://bun.sh) and, on Windows, the WebView2 runtime (part of Windows 11).
+Needs [Rust](https://rustup.rs) and, on Linux, the ALSA headers (`libasound2-dev` on Debian and Ubuntu).
 
 ```
 cd gui
-bun install
-bun run dev     # opens the app
-bun run build   # release build and installer under gui/src-tauri/target/release/bundle
+cargo run --release     # opens the app
+cargo build --release   # one executable: gui/target/release/clipfix-gui
 ```
 
 The design brief is in [docs/INTERFACE.md](docs/INTERFACE.md) and the logo with its usage guide is in [brand/logo/](brand/logo/GUIDELINES.md) (both in Portuguese).
@@ -170,7 +169,7 @@ Needs [Rust](https://rustup.rs). The integration tests also need ffmpeg with lib
 cargo install --path .
 ```
 
-The desktop app is a separate crate in `gui/src-tauri` and is not checked by CI yet; see [Desktop app](#desktop-app-preview).
+The desktop app is a separate crate in `gui` and is not checked by CI yet; see [Desktop app](#desktop-app-preview).
 
 Before committing (CI runs the same):
 
@@ -182,4 +181,4 @@ Set `CLIPFIX_REAL_CLIPS` to a `;`-separated list of files to cross-check your ow
 
 ## Licenses
 
-clipfix's code is MIT (see [LICENSE](LICENSE)). The command-line tool's only dependency is [clap](https://github.com/clap-rs/clap) (MIT or Apache-2.0); the desktop app adds Tauri and its plugins (MIT or Apache-2.0). ffmpeg is not bundled; `fix` and `watch` call the one on your `PATH`. Valorant is a trademark of Riot Games and NVIDIA App is NVIDIA's; they appear here only to describe where the clips came from.
+clipfix's code is MIT (see [LICENSE](LICENSE)). The command-line tool's only dependency is [clap](https://github.com/clap-rs/clap) (MIT or Apache-2.0); the desktop app adds egui, cpal, rfd and a few smaller crates (see `gui/Cargo.toml`). ffmpeg is not bundled; `fix` and `watch` call the one on your `PATH`. Valorant is a trademark of Riot Games and NVIDIA App is NVIDIA's; they appear here only to describe where the clips came from.

@@ -13,3 +13,8 @@ clap = { version = "4", features = ["derive"] }
 lto = true
 codegen-units = 1
 strip = true
+
+# Research tool, not shipped. Its matching decides which bytes go into a clip, so it is tested.
+[[example]]
+name = "restore_lab"
+test = true

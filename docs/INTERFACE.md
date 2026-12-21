@@ -92,7 +92,7 @@ Cada coisa que a pessoa faz tem uma resposta visível, curta e com sentido. Nada
   - `Enter` corta o clip selecionado.
   - `Ctrl+Z` desfaz o último corte.
   - As setas navegam entre os cards.
-- **Movimento reduzido:** com `prefers-reduced-motion` ligado, as trocas são instantâneas e os avisos continuam aparecendo.
+- **Movimento reduzido:** ainda não é respeitado, porque o egui não expõe essa preferência do sistema. As animações são poucas e curtas.
 
 ## 6. Estados que precisam existir
 
@@ -152,4 +152,4 @@ Lacuna: a galeria do NVIDIA App não está no Mobbin. Ela continua como régua, 
 - Bandeja do sistema, notificações e iniciar com o Windows: fora do MVP.
 - Ajustes de modo (segments, pad) na interface: o MVP só usa `trim`.
 
-Decididas no MVP: frontend em HTML/CSS/JS puro; miniaturas extraídas com ffmpeg; player próprio no painel (os controles nativos do WebView2 prendiam o teclado); logo "C deslocado".
+Decididas no MVP: app nativo em Rust com egui (a primeira versão era HTML/CSS/JS no Tauri); miniaturas extraídas com ffmpeg; player próprio no painel, com o ffmpeg decodificando e o cpal tocando o som; logo "C deslocado".

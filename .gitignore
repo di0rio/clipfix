@@ -1,5 +1,3 @@
 /target
-/gui/src-tauri/target
-/gui/node_modules
-/gui/src-tauri/gen
+/gui/target
 /.impeccable

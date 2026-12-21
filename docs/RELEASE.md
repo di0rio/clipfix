@@ -12,7 +12,7 @@ clipfix is published as plain executables on the GitHub Releases page of `di0rio
 
 Every platform is required: a failed build keeps the release a draft.
 
-The desktop app in `gui/` is not part of this workflow yet. Until it is, it is built by hand with `bun run build`.
+The desktop app in `gui/` is not part of this workflow yet. Until it is, it is built by hand with `cargo build --release` in `gui/`.
 
 ## Publish a version
 

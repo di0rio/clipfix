@@ -30,6 +30,7 @@ Este arquivo entra no prompt de **toda** chamada do agente: mantenha curto. Hist
 - `src/scan.rs`: junta parser e validadores num `Report`, marca as ilhas, acha os clipes em arquivos e pastas.
 - `src/fix.rs`: conserto via ffmpeg: corte sem perdas, segmentos limpos, preenchimento com preto; confere o resultado.
 - `src/watch.rs`: observa uma pasta e conserta o clipe novo quando para de crescer.
+- `examples/restore_lab.rs`: pesquisa, não vai na release. Diz o que são os bytes ruins e copia de volta os frames reais se outro clipe gravou o mesmo momento; na dúvida, recusa.
 - `tests/codecs.rs`: ponta a ponta com clipes sintéticos de cada codec, e a tabela nativa contra o ffprobe; pula o codec cujo encoder falta.
 - `tests/watch.rs`: o laço do watch (arquivo novo é consertado, o antigo é ignorado).
 - `tests/common/mod.rs`: ajudantes dos testes (clipes via ffmpeg, corrupção no lugar, conferência com ffprobe).

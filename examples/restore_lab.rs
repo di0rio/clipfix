@@ -128,7 +128,7 @@ fn repeating_key(clip: &Clip) -> Res<(usize, f64)> {
         .samples
         .iter()
         .enumerate()
-        .filter(|(_, s)| s.bad)
+        .filter(|(_, s)| s.bad && s.size > 4)
     {
         let mut b = [0u8; 5];
         f.seek(SeekFrom::Start(clip.report.samples[i].pos))?;
@@ -276,6 +276,11 @@ fn put_back(
     Ok(scan_file(tmp)?.bad_count())
 }
 
+fn cut_short(path: &Path, report: &Report) -> Res<bool> {
+    let len = fs::metadata(path)?.len();
+    Ok(report.samples.iter().any(|s| s.pos + s.size as u64 > len))
+}
+
 fn main() -> Res<()> {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     let mut out = None;
@@ -290,6 +295,10 @@ fn main() -> Res<()> {
     let mut clips = Vec::new();
     for path in find_clips(&paths)? {
         match scan_file(&path) {
+            // Its missing end has no bytes to test, and reading it would stop the whole run.
+            Ok(report) if cut_short(&path, &report)? => {
+                println!("skipped {}: the file is cut short", path.display())
+            }
             Ok(report) => clips.push(Clip {
                 name: path.file_name().unwrap().to_string_lossy().into_owned(),
                 path,
@@ -426,6 +435,20 @@ mod tests {
         other[100] += 1;
         assert_eq!(find_shift(&sizes[50..], &other), None);
         assert_eq!(find_shift(&sizes, &[]), None);
+    }
+
+    #[test]
+    fn a_tiny_bad_sample_does_not_stop_the_analysis() {
+        if !has_encoder(H264.name) {
+            return;
+        }
+        let dir = TempDir::new();
+        let (clean, bad) = (dir.join("clean.mp4"), dir.join("bad.mp4"));
+        make_clip(&clean, &H264);
+        corrupt(&clean, &bad, 0..20, true);
+        let mut clip = load(bad);
+        clip.report.samples[3].size = 2;
+        repeating_key(&clip).unwrap();
     }
 
     #[test]

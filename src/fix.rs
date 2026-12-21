@@ -6,6 +6,7 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 #[derive(Clone, Copy, PartialEq, Debug, ValueEnum)]
 pub enum Mode {
@@ -94,6 +95,21 @@ fn verify_clean(dst: &Path) -> Result<()> {
         return err(format!("{}: output failed verification", name(dst)));
     }
     Ok(())
+}
+
+/// Runs `make` on a temporary file next to `dst` and gives it the final name only if it succeeds.
+/// A failed or interrupted fix must never leave something that looks like a finished one.
+fn write_output(dst: &Path, make: impl FnOnce(&Path) -> Result<()>) -> Result<()> {
+    static COUNTER: AtomicU32 = AtomicU32::new(0);
+    // Unique, so two fixes of the same clip do not write to one file. The real name goes last
+    // because ffmpeg picks the container from the extension.
+    let n = COUNTER.fetch_add(1, Ordering::Relaxed);
+    let tmp = dst.with_file_name(format!(".partial-{}-{n}-{}", std::process::id(), name(dst)));
+    let done = make(&tmp).and_then(|()| Ok(fs::rename(&tmp, dst)?));
+    if done.is_err() {
+        let _ = fs::remove_file(&tmp);
+    }
+    done
 }
 
 /// Re-encode the video with the corrupted spans drawn black; audio is copied untouched.
@@ -206,15 +222,17 @@ pub fn fix_file(src: &Path, opts: &Options) -> Result<Vec<String>> {
     let mut lines = Vec::new();
     for (dst, start, length) in jobs {
         if opts.mode == Mode::Pad {
-            pad(src, &dst, &report, opts)?;
+            write_output(&dst, |tmp| pad(src, tmp, &report, opts))?;
             lines.push(format!(
                 "{n}: padded {} span(s) -> {}",
                 report.pad_spans().len(),
                 dst.display()
             ));
         } else {
-            cut(src, &dst, start, length)?;
-            verify_clean(&dst)?;
+            write_output(&dst, |tmp| {
+                cut(src, tmp, start, length)?;
+                verify_clean(tmp)
+            })?;
             lines.push(format!("{n}: cut at {start:.3}s -> {}", dst.display()));
         }
     }
@@ -232,5 +250,35 @@ pub fn run(src: &Path, opts: &Options) -> bool {
             eprintln!("{}: error: {e}", name(src));
             false
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_failed_output_leaves_nothing_behind() {
+        let dir = std::env::temp_dir().join(format!("clipfix-output-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let dst = dir.join("clip.mp4");
+
+        let failed = write_output(&dst, |tmp| {
+            fs::write(tmp, "half")?;
+            assert!(!dst.exists());
+            err("disk full")
+        });
+        assert!(failed.is_err());
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 0);
+
+        // With --force, a failure also keeps the output that was already there.
+        fs::write(&dst, "good").unwrap();
+        assert!(write_output(&dst, |_| err("disk full")).is_err());
+        assert_eq!(fs::read_to_string(&dst).unwrap(), "good");
+
+        write_output(&dst, |tmp| Ok(fs::write(tmp, "better")?)).unwrap();
+        assert_eq!(fs::read_to_string(&dst).unwrap(), "better");
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+        fs::remove_dir_all(&dir).unwrap();
     }
 }

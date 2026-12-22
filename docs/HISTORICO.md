@@ -85,4 +85,24 @@ Motivos: entregar um executável único, sem Python, para quem joga, e ler o MP4
 
 O NVIDIA App é fechado, então não há repositório para fork nem pull request. O caminho é reportar o bug pelo próprio app (Alt+Z → Feedback) ou pelo fórum da GeForce, com a evidência acima: estrutura intacta, prefixos de tamanho certos e conteúdo aleatório num bloco contínuo no começo do clipe.
 
-Para evitar até sair uma correção, os relatos de usuários sugerem desligar a Captura da área de trabalho e usar bitrate abaixo de 50 Mbps. Os clipes salvos desde 13/12/2026 nesta máquina vieram limpos.
+Para evitar até sair uma correção, os relatos de usuários sugerem desligar a Captura da área de trabalho e usar bitrate abaixo de 50 Mbps. Dois clipes de Desktop de 19/12/2026 voltaram a sair corrompidos (ver a seção 10).
+
+## 10. A causa: o buffer dá a volta
+
+Medido em 21/12/2026 nos 28 clipes da máquina, com o replay em 100 s:
+
+- Os 17 clipes com até 850 MiB de vídeo estão limpos. Os 11 com 874 MiB ou mais estão corrompidos.
+- Nos 11, a parte limpa tem sempre de 853 a 858 MiB, dure o estrago 2 s ou 26 s.
+- Os bytes ruins são frames mais novos do mesmo clipe, a uma distância constante de cerca de 858 MiB (900 MB são 858,3 MiB).
+- Em 3 clipes conferidos a cada 1 KiB, de 98,2 a 99,98 % dos bytes ruins têm cópia mais adiante no arquivo. O resto são marcas de início de frame e um bloco final; no clipe em que esse bloco foi decodificado, eram 22 frames gravados depois do fim do clipe. Não apareceu nenhum byte original.
+
+A leitura mais simples é um buffer circular de 900 MB que sobrescreve o começo quando o replay não cabe. Com 100 s isso dá cerca de 72 Mbps. Não sabemos se o tamanho muda com a configuração do app.
+
+## 11. Trazer a imagem de volta: `refill`
+
+Como nada sobrou no arquivo, a imagem só pode vir de outra gravação do mesmo momento. O Valorant guarda replays (`%LOCALAPPDATA%\VALORANT\Saved\Demos`) que tocam na visão do jogador, mas só na versão do jogo em que a partida foi jogada.
+
+- Teste com gabarito: 15 s apagados de um clipe limpo, refeitos com uma gravação de cor, zoom, HUD e fluidez diferentes. Alinhou com erro de até 1 frame; o trecho refeito ficou com SSIM 0,743 contra o original, igual à própria gravação (0,742); a parte limpa com 0,993; o áudio, idêntico.
+- Recusou: outro momento da mesma partida, outra partida, gravação a 95 % da velocidade e gravação sem sobreposição.
+- Falta testar com um replay de verdade de um clipe corrompido.
+- De quebra, o `pad` tinha um erro: decodificava o trecho ruim, e lixo que parece configuração do decoder estragava a parte limpa. No clipe de 28/11, só 45 de cerca de 1013 frames limpos saíam. Agora cada trecho limpo é aberto sozinho.

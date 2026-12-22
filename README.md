@@ -68,6 +68,7 @@ How the diagnosis went, with every measurement, is in [docs/HISTORICO.md](docs/H
 - **`fix --mode trim`** (default) makes a lossless `-c copy` cut from the first clean keyframe after the last corrupted sample. The output is scanned again and must be clean and start on a keyframe.
 - **`fix --mode segments`** exports every clean stretch of at least `--min-seconds` (default 1.0) losslessly, as `name.part1.mp4`, `name.part2.mp4`, and so on.
 - **`fix --mode pad`** keeps the full duration and the untouched audio. The video is re-encoded (`--encoder libx264 --crf 18` by default) with the lost part drawn black. For NVENC encoders (`*_nvenc`), the quality is passed as `-rc vbr -cq <crf> -b:v 0`.
+- **`refill --from recording.mp4`** fills the lost part with a second recording of the same moment, such as the game's own replay recorded from your view. It lines the two up by picture, keeps your audio and every clean frame, and refuses a recording that does not match. Start the recording before the clip starts, keep going for at least 10 s after the damage ends, and play at normal speed.
 - **`watch`** polls a folder and fixes each new clip once its size stops changing, so a clip still being written is left alone.
 - **Safe by default:** it never modifies an input, never overwrites an output without `--force`, and skips clean files.
 
@@ -95,6 +96,7 @@ Download the binary for your system from the [latest release](https://github.com
 ```
 clipfix scan  PATH... [--json]
 clipfix fix   PATH... --out DIR [--mode trim|segments|pad] [--min-seconds 1.0] [--encoder libx264] [--crf 18] [--force]
+clipfix refill CLIP --from RECORDING --out DIR [--encoder libx264] [--crf 18] [--force]
 clipfix watch DIR     --out DIR [--interval 10]
 ```
 
@@ -151,7 +153,7 @@ The design brief is in [docs/INTERFACE.md](docs/INTERFACE.md) and the logo with 
 
 ## Limits
 
-- Lost frames cannot be recovered. `trim` and `segments` drop them, and `pad` replaces them with black.
+- Lost frames cannot be recovered from the file: newer frames were written over them. Only another recording of the same moment (`refill`) brings the picture back. `trim` and `segments` drop them, and `pad` replaces them with black.
 - Detection is structural: a damaged sample that still parses as valid is missed.
 - `trim` assumes closed GOPs. With open-GOP streams, the leading pictures after the cut keyframe can reference removed frames (players normally skip them).
 - Only non-fragmented MP4/MOV is supported, and only the first video track is checked. Anything else is reported as an unsupported container, with exit code 2. `trim` and `segments` keep the first video stream and all audio streams.

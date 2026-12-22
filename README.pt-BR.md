@@ -68,6 +68,7 @@ Como foi o diagnóstico, com todas as medições, está em [docs/HISTORICO.md](d
 - **`fix --mode trim`** (padrão) corta sem perda, com `-c copy`, a partir do primeiro keyframe limpo depois da última amostra corrompida. A saída é varrida de novo e precisa estar limpa e começar num keyframe.
 - **`fix --mode segments`** exporta sem perda cada trecho limpo com pelo menos `--min-seconds` (padrão 1,0), como `nome.part1.mp4`, `nome.part2.mp4` e assim por diante.
 - **`fix --mode pad`** mantém a duração completa e o áudio intocado. O vídeo é re-encodado (`--encoder libx264 --crf 18` por padrão) com a parte perdida pintada de preto. Para encoders NVENC (`*_nvenc`), a qualidade vai como `-rc vbr -cq <crf> -b:v 0`.
+- **`refill --from gravacao.mp4`** preenche a parte perdida com outra gravação do mesmo momento, como o replay do próprio jogo gravado na sua visão. Ele alinha as duas pela imagem, mantém o seu áudio e todos os frames limpos, e recusa uma gravação que não bate. Comece a gravar antes do início do clipe, continue por pelo menos 10 s depois do fim do estrago e deixe na velocidade normal.
 - **`watch`** vigia uma pasta e corrige cada clipe novo quando o tamanho dele para de mudar, então um clipe ainda sendo gravado fica em paz.
 - **Seguro por padrão:** nunca modifica a entrada, nunca sobrescreve a saída sem `--force` e pula os arquivos limpos.
 
@@ -95,6 +96,7 @@ O `scan` não precisa de mais nada. O `fix` e o `watch` precisam do [ffmpeg](htt
 ```
 clipfix scan  CAMINHO... [--json]
 clipfix fix   CAMINHO... --out PASTA [--mode trim|segments|pad] [--min-seconds 1.0] [--encoder libx264] [--crf 18] [--force]
+clipfix refill CLIPE --from GRAVACAO --out PASTA [--encoder libx264] [--crf 18] [--force]
 clipfix watch PASTA      --out PASTA [--interval 10]
 ```
 
@@ -151,7 +153,7 @@ O brief de design está em [docs/INTERFACE.md](docs/INTERFACE.md) e a logo, com 
 
 ## Limites
 
-- Frames perdidos não se recuperam. O `trim` e o `segments` descartam esses frames, e o `pad` troca por preto.
+- Frames perdidos não se recuperam a partir do arquivo: frames mais novos foram gravados por cima. Só outra gravação do mesmo momento (`refill`) traz a imagem de volta. O `trim` e o `segments` descartam esses frames, e o `pad` troca por preto.
 - A detecção é estrutural: uma amostra danificada que ainda pareça válida passa despercebida.
 - O `trim` assume GOP fechado. Com GOP aberto, as imagens iniciais depois do keyframe do corte podem apontar para frames removidos (os players normalmente pulam essas imagens).
 - Só MP4/MOV não fragmentado é suportado, e só a primeira faixa de vídeo é conferida. O resto aparece como container não suportado, com código de saída 2. O `trim` e o `segments` mantêm a primeira faixa de vídeo e todas as de áudio.

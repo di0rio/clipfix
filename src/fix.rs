@@ -36,9 +36,10 @@ pub struct Options {
     pub crf: u32,
 }
 
-fn run_ffmpeg(cmd: &mut Command) -> Result<()> {
+/// Runs ffmpeg and returns what it wrote to stdout.
+pub(crate) fn run_ffmpeg(cmd: &mut Command) -> Result<Vec<u8>> {
     match cmd.output() {
-        Ok(out) if out.status.success() => Ok(()),
+        Ok(out) if out.status.success() => Ok(out.stdout),
         Ok(out) => {
             let msg = String::from_utf8_lossy(&out.stderr).trim().to_string();
             err(if msg.is_empty() {
@@ -54,7 +55,7 @@ fn run_ffmpeg(cmd: &mut Command) -> Result<()> {
     }
 }
 
-fn ffmpeg() -> Command {
+pub(crate) fn ffmpeg() -> Command {
     let mut cmd = Command::new("ffmpeg");
     cmd.args(["-v", "error", "-nostdin", "-y"]);
     // A GUI host must not flash a console window for every ffmpeg run.
@@ -85,7 +86,7 @@ fn cut(src: &Path, dst: &Path, start: f64, length: Option<f64>) -> Result<()> {
         "-movflags",
         "+faststart",
     ]);
-    run_ffmpeg(cmd.arg(dst))
+    run_ffmpeg(cmd.arg(dst)).map(|_| ())
 }
 
 /// The output must scan clean and begin on a keyframe.
@@ -99,7 +100,7 @@ fn verify_clean(dst: &Path) -> Result<()> {
 
 /// Runs `make` on a temporary file next to `dst` and gives it the final name only if it succeeds.
 /// A failed or interrupted fix must never leave something that looks like a finished one.
-fn write_output(dst: &Path, make: impl FnOnce(&Path) -> Result<()>) -> Result<()> {
+pub(crate) fn write_output(dst: &Path, make: impl FnOnce(&Path) -> Result<()>) -> Result<()> {
     static COUNTER: AtomicU32 = AtomicU32::new(0);
     // Unique, so two fixes of the same clip do not write to one file. The real name goes last
     // because ffmpeg picks the container from the extension.
@@ -112,42 +113,84 @@ fn write_output(dst: &Path, make: impl FnOnce(&Path) -> Result<()>) -> Result<()
     done
 }
 
-/// Re-encode the video with the corrupted spans drawn black; audio is copied untouched.
+/// Re-encode the video at its full length, with the corrupted spans black or, with a `recording`
+/// (file, clip time at which it starts), filled from it. Audio is copied untouched.
 ///
-/// The fps filter first turns the video into constant frame rate so that frames the decoder
-/// dropped (it may refuse corrupted samples) are filled in and the span still lasts as long as before.
-fn pad(src: &Path, dst: &Path, report: &Report, opts: &Options) -> Result<()> {
-    let enable: Vec<String> = report
-        .pad_spans()
-        .iter()
-        .map(|(a, b)| format!("gte(t,{a:.6})*lt(t,{:.6})", b.unwrap_or(1e9)))
-        .collect();
-    let vf = format!(
-        "fps={}:start_time=0,drawbox=x=0:y=0:w=iw:h=ih:color=black:t=fill:enable='{}'",
-        report.fps,
-        enable.join("+")
-    );
+/// Each clean segment is opened on its own, so ffmpeg never decodes a corrupted sample: random
+/// bytes can pass for new decoder settings and ruin the clean frames that follow. The fps filter
+/// makes the frame rate constant, so every span lasts as long as before.
+pub(crate) fn pad(
+    src: &Path,
+    dst: &Path,
+    report: &Report,
+    recording: Option<(&Path, f64)>,
+    encoder: &str,
+    crf: u32,
+) -> Result<()> {
+    let segments = report.segments();
+    let Some(&(first, first_end)) = segments.first() else {
+        return err("no clean segment to keep");
+    };
+    let (fps, duration) = (&report.fps, report.duration);
     let mut cmd = ffmpeg();
-    cmd.arg("-i").arg(src).args([
-        "-map",
-        "0:v:0",
-        "-map",
-        "0:a?",
-        "-vf",
-        &vf,
-        "-c:v",
-        &opts.encoder,
-    ]);
-    if opts.encoder.ends_with("_nvenc") {
-        cmd.args(["-rc", "vbr", "-cq", &opts.crf.to_string(), "-b:v", "0"]);
+    // Input 0 only gives the audio; the clean segments are inputs 1, 2, ...
+    cmd.args(["-vn", "-i"]).arg(src);
+    // ffmpeg reads a little past -t and holds the last frame, so trim cuts at the exact end.
+    let first_len = first_end.unwrap_or(duration) - first;
+    let mut graph = format!(
+        "[1:v:0]fps={fps}:start_time=0,trim=duration={first_len:.6},tpad=start_duration={first:.6}:stop_duration={duration:.6}[v1]"
+    );
+    let mut n = 1;
+    for &(start, end) in &segments {
+        cmd.args(["-noaccurate_seek", "-ss"])
+            .arg(format!("{start:.6}"));
+        if let Some(end) = end {
+            cmd.arg("-t").arg(format!("{:.6}", end - start));
+        }
+        cmd.arg("-i").arg(src);
+        if n > 1 {
+            let end = end.unwrap_or(duration);
+            graph += &format!(
+                ";[{n}:v:0]fps={fps}:start_time=0,setpts=PTS+{start:.6}/TB[s{n}];\
+                 [v{}][s{n}]overlay=enable='gte(t,{start:.6})*lt(t,{end:.6})'[v{n}]",
+                n - 1
+            );
+        }
+        n += 1;
+    }
+    if let Some((path, shift)) = recording {
+        if shift < 0.0 {
+            cmd.arg("-ss").arg(format!("{:.6}", -shift));
+        }
+        cmd.arg("-i").arg(path);
+        let spans: Vec<String> = report
+            .pad_spans()
+            .iter()
+            .map(|(a, b)| format!("gte(t,{a:.6})*lt(t,{:.6})", b.unwrap_or(1e9)))
+            .collect();
+        graph += &format!(
+            ";[{n}:v:0]fps={fps}:start_time=0,setpts=PTS+{:.6}/TB[r];\
+             [r][v{}]scale2ref=flags=lanczos[rs][b];\
+             [b][rs]overlay=eof_action=pass:enable='{}'[v{n}]",
+            shift.max(0.0),
+            n - 1,
+            spans.join("+")
+        );
+        n += 1;
+    }
+    graph += &format!(";[v{}]format=yuv420p[v]", n - 1);
+    cmd.args(["-filter_complex", &graph, "-map", "[v]", "-map", "0:a?"]);
+    cmd.args(["-t", &format!("{duration:.6}"), "-c:v", encoder]);
+    if encoder.ends_with("_nvenc") {
+        cmd.args(["-rc", "vbr", "-cq", &crf.to_string(), "-b:v", "0"]);
     } else {
-        cmd.args(["-crf", &opts.crf.to_string()]);
+        cmd.args(["-crf", &crf.to_string()]);
     }
     cmd.args(["-c:a", "copy", "-movflags", "+faststart"]);
-    run_ffmpeg(cmd.arg(dst))
+    run_ffmpeg(cmd.arg(dst)).map(|_| ())
 }
 
-fn name(path: &Path) -> String {
+pub(crate) fn name(path: &Path) -> String {
     path.file_name()
         .unwrap_or_default()
         .to_string_lossy()
@@ -222,7 +265,9 @@ pub fn fix_file(src: &Path, opts: &Options) -> Result<Vec<String>> {
     let mut lines = Vec::new();
     for (dst, start, length) in jobs {
         if opts.mode == Mode::Pad {
-            write_output(&dst, |tmp| pad(src, tmp, &report, opts))?;
+            write_output(&dst, |tmp| {
+                pad(src, tmp, &report, None, &opts.encoder, opts.crf)
+            })?;
             lines.push(format!(
                 "{n}: padded {} span(s) -> {}",
                 report.pad_spans().len(),

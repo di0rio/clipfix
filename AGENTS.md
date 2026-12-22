@@ -29,6 +29,7 @@ Este arquivo entra no prompt de **toda** chamada do agente: mantenha curto. Hist
 - `src/validate.rs`: validadores por amostra de H.264, HEVC e AV1 (estrutura de NAL/OBU, cabeçalhos, ids de parameter set).
 - `src/scan.rs`: junta parser e validadores num `Report`, marca as ilhas, acha os clipes em arquivos e pastas.
 - `src/fix.rs`: conserto via ffmpeg: corte sem perdas, segmentos limpos, preenchimento com preto; confere o resultado.
+- `src/refill.rs`: preenche o trecho perdido com outra gravação do mesmo momento (replay do jogo); alinha pela imagem e recusa a que não bate. A montagem é o `pad` de `fix.rs`.
 - `src/watch.rs`: observa uma pasta e conserta o clipe novo quando para de crescer.
 - `examples/restore_lab.rs`: pesquisa, não vai na release. Diz o que são os bytes ruins e copia de volta os frames reais se outro clipe gravou o mesmo momento; na dúvida, recusa.
 - `tests/codecs.rs`: ponta a ponta com clipes sintéticos de cada codec, e a tabela nativa contra o ffprobe; pula o codec cujo encoder falta.

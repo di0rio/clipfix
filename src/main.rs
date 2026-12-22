@@ -2,6 +2,7 @@
 use clap::{Parser, Subcommand};
 use clipfix::error::Result;
 use clipfix::fix::{self, Options};
+use clipfix::refill::{self, refill};
 use clipfix::scan::{find_clips, scan_file, Report};
 use clipfix::watch::watch;
 use std::path::PathBuf;
@@ -33,6 +34,12 @@ enum Cmd {
         paths: Vec<PathBuf>,
         #[command(flatten)]
         opts: Options,
+    },
+    /// Fill the corrupted part from another recording of the same moment (e.g. the game's replay)
+    Refill {
+        clip: PathBuf,
+        #[command(flatten)]
+        opts: refill::Options,
     },
     /// Fix new clips as they appear in a folder
     Watch {
@@ -108,6 +115,10 @@ fn main() -> ExitCode {
             } else {
                 0
             }
+        }),
+        Cmd::Refill { clip, opts } => refill(&clip, &opts).map(|line| {
+            println!("{line}");
+            0
         }),
         Cmd::Watch {
             dir,

@@ -2,6 +2,7 @@
 //! native sample table against ffprobe. Skipped (with a note) when ffmpeg or the encoder is missing.
 mod common;
 use clipfix::fix::{fix_file, Mode, Options};
+use clipfix::refill;
 use clipfix::scan::scan_file;
 use common::*;
 use std::fs;
@@ -191,4 +192,76 @@ fn real_clips_match_ffprobe() {
             println!("  {d}");
         }
     }
+}
+
+/// `seconds` of a moving picture with a tone, starting `start` seconds into the pattern.
+fn moving_clip(path: &Path, start: f64, seconds: f64, look: &str) {
+    let status = Command::new("ffmpeg")
+        .args(["-v", "error", "-y", "-f", "lavfi", "-i"])
+        .arg("mandelbrot=size=320x240:rate=30:start_scale=2:end_scale=0.02:end_pts=300")
+        .args(["-f", "lavfi", "-i", "sine=frequency=440"])
+        .args([
+            "-vf",
+            &format!("trim=start={start},setpts=PTS-STARTPTS{look}"),
+        ])
+        .args(["-t", &seconds.to_string(), "-c:v", "libx264", "-g", "15"])
+        .args(["-bf", "0", "-pix_fmt", "yuv420p", "-c:a", "aac"])
+        .arg(path)
+        .status()
+        .unwrap();
+    assert!(status.success());
+}
+
+#[test]
+fn refill_takes_the_lost_part_from_another_recording() {
+    if !has_encoder("libx264") {
+        return;
+    }
+    let dir = TempDir::new();
+    let (good, bad) = (dir.join("good.mp4"), dir.join("bad.mp4"));
+    moving_clip(&good, 1.0, 7.0, "");
+    corrupt(&good, &bad, 0..60, true);
+    // Starts 0.5 s before the clip, looks a little different, and is another size.
+    let recording = dir.join("recording.mp4");
+    moving_clip(&recording, 0.5, 7.0, ",eq=gamma=1.2,scale=480:360");
+
+    let mut opts = refill::Options {
+        from: recording,
+        out: dir.join("out"),
+        force: false,
+        encoder: "libx264".into(),
+        crf: 18,
+    };
+    let line = refill::refill(&bad, &opts).unwrap();
+    assert!(line.contains("starts at -0.5"), "{line}");
+    let out = opts.out.join("bad.mp4");
+    assert_eq!(scan_file(&out).unwrap().bad_count(), 0);
+    assert_eq!(track(&out).samples.len(), track(&good).samples.len());
+    assert_eq!(decode_errors(&out), "");
+    assert!(frame_mean(&out, 1.0) > 20.0, "the lost part is still black");
+
+    // Another moment of the same scene must never be pasted in.
+    opts.from = dir.join("other.mp4");
+    opts.force = true;
+    moving_clip(&opts.from, 0.0, 7.0, ",hflip,vflip,negate");
+    assert!(refill::refill(&bad, &opts).is_err());
+}
+
+/// The lost bytes can hold other decoder settings. Decoding them must not reach the clean part.
+#[test]
+fn pad_keeps_the_clean_part_when_the_garbage_is_mostly_undecodable() {
+    if !has_encoder("libx264") {
+        return;
+    }
+    let dir = TempDir::new();
+    let (good, bad) = (dir.join("good.mp4"), dir.join("bad.mp4"));
+    moving_clip(&good, 1.0, 7.0, "");
+    corrupt(&good, &bad, 0..180, true); // 6 of 7 s: ffmpeg alone would give up
+    let opts = options(&dir.join("out"), Mode::Pad);
+    fix_file(&bad, &opts).unwrap();
+    let out = opts.out.join("bad.mp4");
+    assert_eq!(track(&out).samples.len(), track(&good).samples.len());
+    assert!(frame_mean(&out, 3.0) < 17.0);
+    let (a, b) = (frame_mean(&out, 6.5), frame_mean(&good, 6.5));
+    assert!((a - b).abs() < 2.0, "clean part changed: {a} vs {b}");
 }

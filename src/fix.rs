@@ -98,6 +98,17 @@ fn verify_clean(dst: &Path) -> Result<()> {
     Ok(())
 }
 
+/// An output with the path of an input would destroy it, even when --force allows overwriting.
+pub(crate) fn protect_input(input: &Path, dst: &Path) -> Result<()> {
+    if dst.exists() && fs::canonicalize(input)? == fs::canonicalize(dst)? {
+        return err(format!(
+            "{}: the output would replace the input, choose another --out",
+            name(input)
+        ));
+    }
+    Ok(())
+}
+
 /// Runs `make` on a temporary file next to `dst` and gives it the final name only if it succeeds.
 /// A failed or interrupted fix must never leave something that looks like a finished one.
 pub(crate) fn write_output(dst: &Path, make: impl FnOnce(&Path) -> Result<()>) -> Result<()> {
@@ -252,6 +263,9 @@ pub fn fix_file(src: &Path, opts: &Options) -> Result<Vec<String>> {
         Mode::Pad => jobs.push((opts.out.join(&n), 0.0, None)),
     }
 
+    for (dst, _, _) in &jobs {
+        protect_input(src, dst)?;
+    }
     if let Some((dst, _, _)) = jobs.iter().find(|(dst, _, _)| dst.exists()) {
         if !opts.force {
             return Ok(vec![format!(

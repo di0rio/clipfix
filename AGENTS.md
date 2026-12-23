@@ -12,7 +12,7 @@ Este arquivo entra no prompt de **toda** chamada do agente: mantenha curto. Hist
 - **O scan é nativo, sem ffprobe**: o parser de MP4 (`mp4.rs`) lê só a caixa `moov`; os bytes de cada amostra são lidos de `mdat` e validados em `validate.rs`. Nada é decodificado.
 - **ffmpeg só no fix** (`fix.rs`). Só o `scan` não depende dele (o `watch` conserta, então usa).
 - **Nunca modificar o arquivo de entrada**, nem sobrescrever uma saída existente sem `--force`.
-- **Dado perdido não se recupera.** Nada de "IA para inventar frames": o conserto remove ou preenche com preto.
+- **Dado perdido não se recupera.** A única sobra são até 29 frames inteiros antes do primeiro quadro-chave limpo (`research/recover_orphans.py`, seção 12 do histórico). Nada de "IA para inventar frames": o conserto remove ou preenche com preto.
 - **O núcleo (crate raiz) só depende de `clap`.** Sem serde, sem parser de MP4 de terceiros.
 - **A GUI é outra crate** (`gui`, `clipfix-gui`) que usa o núcleo por path. egui, cpal e afins ficam só lá. É Rust nativo, sem HTML nem web view.
 - **O player da GUI usa o ffmpeg por pipe** (vídeo e áudio crus). Nenhuma biblioteca de codec é linkada.
@@ -40,6 +40,7 @@ Este arquivo entra no prompt de **toda** chamada do agente: mantenha curto. Hist
 - `gui/src/player.rs`: player do painel (ffmpeg por pipe, som com cpal).
 - `gui/src/views.rs` e `gui/src/theme.rs`: telas e componentes pintados. Brief em `docs/INTERFACE.md`.
 - `brand/logo/`: logo "C deslocado" (`final/`), guia em `GUIDELINES.md`; versão anterior em `v1/`.
+- `research/recover_orphans.py`: pesquisa em Python (numpy, scipy), fora do binário e dos testes. Recupera os frames órfãos.
 
 ## Comandos
 

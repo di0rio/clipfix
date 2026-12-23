@@ -240,6 +240,18 @@ fn refill_takes_the_lost_part_from_another_recording() {
     assert_eq!(decode_errors(&out), "");
     assert!(frame_mean(&out, 1.0) > 20.0, "the lost part is still black");
 
+    // Damage in the middle: the longer clean part, before it, is the one to line up with.
+    let late = dir.join("late.mp4");
+    corrupt(&good, &late, 150..195, true);
+    refill::refill(&late, &opts).unwrap();
+    assert!(frame_mean(&opts.out.join("late.mp4"), 5.5) > 20.0);
+
+    // A recording with damage of its own would paste garbage.
+    let whole = std::mem::replace(&mut opts.from, dir.join("broken.mp4"));
+    corrupt(&whole, &opts.from, 0..30, true);
+    opts.force = true;
+    assert!(refill::refill(&bad, &opts).is_err());
+
     // Another moment of the same scene must never be pasted in.
     opts.from = dir.join("other.mp4");
     opts.force = true;
@@ -264,4 +276,30 @@ fn pad_keeps_the_clean_part_when_the_garbage_is_mostly_undecodable() {
     assert!(frame_mean(&out, 3.0) < 17.0);
     let (a, b) = (frame_mean(&out, 6.5), frame_mean(&good, 6.5));
     assert!((a - b).abs() < 2.0, "clean part changed: {a} vs {b}");
+}
+
+#[test]
+fn force_never_overwrites_an_input() {
+    if !has_encoder("libx264") {
+        return;
+    }
+    let dir = TempDir::new();
+    let (good, bad) = (dir.join("good.mp4"), dir.join("bad.mp4"));
+    moving_clip(&good, 1.0, 7.0, "");
+    corrupt(&good, &bad, 0..60, true);
+    let before = fs::read(&bad).unwrap();
+    let opts = Options {
+        force: true,
+        ..options(&dir.0, Mode::Trim)
+    };
+    assert!(fix_file(&bad, &opts).is_err());
+    let opts = refill::Options {
+        from: good,
+        out: dir.0.clone(),
+        force: true,
+        encoder: "libx264".into(),
+        crf: 18,
+    };
+    assert!(refill::refill(&bad, &opts).is_err());
+    assert!(fs::read(&bad).unwrap() == before, "the input changed");
 }

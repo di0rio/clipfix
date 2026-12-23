@@ -5,7 +5,7 @@
 //! every possible offset. Audio is not used, because a replay has no voice chat and may mix the
 //! game sounds differently.
 use crate::error::{err, Result};
-use crate::fix::{ffmpeg, name, pad, run_ffmpeg, write_output};
+use crate::fix::{ffmpeg, name, pad, protect_input, run_ffmpeg, write_output};
 use crate::scan::scan_file;
 use clap::Args;
 use std::fs;
@@ -124,9 +124,12 @@ fn align(clip: &[Thumb], rec: &[Thumb], fps: f64) -> Result<(i64, f64)> {
     let last = (rec.len() as i64 - best).min(clip.len() as i64) as usize;
     let mid = (first + last) / 2;
     let near = |part: std::ops::Range<usize>| {
-        let base = part.start as i64;
+        let at = |o: i64| score(&clip[part.clone()], rec, o + part.start as i64, 1, 1);
+        // While the player stands still every offset fits, so only a clearly better one counts.
+        let here = at(best).unwrap_or(0.0);
         (best - 30..=best + 30)
-            .filter_map(|o| Some((o, score(&clip[part.clone()], rec, o + base, 1, 1)?)))
+            .filter_map(|o| Some((o, at(o)?)))
+            .filter(|x| x.1 > here + 0.02)
             .max_by(|a, b| a.1.total_cmp(&b.1))
             .map_or(best, |x| x.0)
     };
@@ -152,15 +155,27 @@ pub fn refill(src: &Path, opts: &Options) -> Result<String> {
         return Ok(format!("{n}: nothing to refill, skipped"));
     }
     let dst = opts.out.join(&n);
+    protect_input(src, &dst)?;
+    protect_input(&opts.from, &dst)?;
     if dst.exists() && !opts.force {
         return Ok(format!("{n}: output exists, skipped (use --force)"));
     }
-    let Some(clean) = report.trim_start() else {
+    // Other containers (mkv) cannot be scanned; they do not come from the recorder with the bug.
+    if scan_file(&opts.from).is_ok_and(|r| r.bad_count() > 0) {
+        return err("the recording is corrupted too: cut it first with `clipfix fix`");
+    }
+    // The longest clean part is the best evidence.
+    let longest = report
+        .segments()
+        .into_iter()
+        .map(|(a, b)| (a, b.unwrap_or(report.duration) - a))
+        .max_by(|a, b| a.1.total_cmp(&b.1));
+    let Some((clean, length)) = longest else {
         return err("no clean part left to line the recording up with");
     };
 
     let fps = fps_value(&report.fps);
-    let clip = thumbs(src, &report.fps, clean, Some(COMPARE))?;
+    let clip = thumbs(src, &report.fps, clean, Some(length.min(COMPARE)))?;
     let rec = thumbs(&opts.from, &report.fps, 0.0, None)?;
     let (offset, score) = align(&clip, &rec, fps)?;
     let shift = clean - offset as f64 / fps;
@@ -233,5 +248,14 @@ mod tests {
             .flat_map(|(i, t)| vec![t.clone(); if i % 12 == 0 { 2 } else { 1 }])
             .collect();
         assert!(align(&clip, &slower, 30.0).is_err());
+    }
+
+    #[test]
+    fn standing_still_is_not_drift() {
+        let mut clip = scene(0, 300..450);
+        clip.extend(vec![clip[149].clone(); 150]);
+        let mut rec = scene(0, 200..450);
+        rec.extend(vec![clip[149].clone(); 250]);
+        assert_eq!(align(&clip, &rec, 30.0).unwrap().0, 100);
     }
 }

@@ -108,3 +108,30 @@ Como nada sobrou no arquivo, a imagem só pode vir de outra gravação do mesmo 
 - O som dos trechos perdidos foi procurado em todos os vídeos e áudios achados no PC (cerca de 520 arquivos): não há outra cópia. O controle, um trecho recodificado com ruído, foi achado com 0,97.
 - Falta testar com um replay de verdade de um clipe corrompido.
 - De quebra, o `pad` tinha um erro: decodificava o trecho ruim, e lixo que parece configuração do decoder estragava a parte limpa. No clipe de 28/11, só 45 de cerca de 1013 frames limpos saíam. Agora cada trecho limpo é aberto sozinho.
+
+## 12. Os frames órfãos: até meio segundo de volta
+
+As seções 4 e 10 diziam que nada se recupera do próprio arquivo. Quase: entre o fim do lixo e o primeiro quadro-chave limpo sobram frames P inteiros (de 5 a 29 nos 13 clipes, 228 no total, 3,8 s de cerca de 235 s perdidos). Eles não abrem porque a imagem de onde copiam foi sobrescrita.
+
+O que dá para fazer é a conta ao contrário (`research/recover_orphans.py`):
+
+- Cada frame é uma cópia deslocada da imagem perdida mais uma diferença. Decodificar os órfãos sobre imagens inventadas (lisas e senoides) revela o deslocamento e a diferença, com erro mediano de 0 a 1 nível nos pontos copiados.
+- O primeiro quadro-chave limpo, recuado um frame, faz o papel do último órfão. O movimento é ajustado até que os pontos copiados do mesmo lugar concordem entre si.
+- Isso devolve a imagem perdida, e ela devolve os outros órfãos.
+
+Medido em 4 trechos de um clipe limpo, com 12 frames escondidos do método (PSNR médio do brilho):
+
+| Movimento | Congelar o quadro-chave | Recuperado |
+|---|---|---|
+| Fraco | 20,9 dB | 28,3 dB |
+| Médio | 18,5 dB | 20,6 dB |
+| Forte | 17,2 dB | 20,3 dB |
+| Muito forte (`--check 70.1`) | 15,1 dB | 18,5 dB |
+
+Nos 13 clipes reais, 12 ficaram reconhecíveis e 1 não (a câmera girou rápido). Os frames mais longe do quadro-chave têm rasgos.
+
+O que não funcionou:
+
+- Dar aos órfãos uma imagem de partida qualquer (cinza ou o quadro-chave): não fica melhor que congelar.
+- Voltar um frame por vez: alguns frames copiam de duas ou três imagens atrás, e o erro se acumula.
+- Usar os frames gravados depois do fim do clipe, no bloco final do lixo: o tamanho de cada amostra foi escrito por cima de 4 bytes deles, e só de 0 a 4 frames por clipe saem perfeitos.
